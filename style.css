@@ -151,6 +151,9 @@
 #brushRing[data-brush=warm]{color:#a8452c;border-color:#b0583c;background:#e0714f26}
 #brushRing[data-brush=cool]{color:#2f6a80;border-color:#3f7a90;background:#5f9bb026}
 
+#cut{position:absolute;top:0;bottom:0;border-left:2px solid #112534;pointer-events:none;cursor:ew-resize}
+#cut span{position:absolute;top:44%;left:-16px;background:#112534;color:white;border-radius:100%;padding:5px 8px;cursor:ew-resize}
+
 /* Opening title: a longer question, so a smaller size than other headings */
 .hero-copy h1{font-size:clamp(40px,4.4vw,72px);line-height:.98}
 

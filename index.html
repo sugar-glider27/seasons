@@ -131,20 +131,20 @@
                 </div>
 
                 <!-- Region buttons and the reveal button (hidden after the reveal) -->
-                <!-- <div id="altPaint">
+                <div id="altPaint">
                     <div class="regionPaint" role="group" aria-labelledby="regionTitle">
-                        <p class="label" id="regionTitle">Paint a whole region <span id="regionStep"></span></p>
+                        <p class="label" id="regionTitle"><span id="regionStep"></span></p>
                         <div class="regionChips" id="regionChips"></div>
-                    </div> -->
+                    </div>
+                
 
                     <div class="tools">
                         <button class="primary" id="reveal">Reveal the projection →</button>
                     </div>
                 </div>
-
                 <!-- Results (shown after the reveal) -->
                 <div id="results" hidden>
-                    <label class="rangeLabel">Comparison divider <input type="range" min="0" max="100" value="50" id="swipe"></label>
+                    <input type="range" min="0" max="100" value="50" id="swipe" aria-label="Comparison divider" hidden>
                     <p class="pinHint">Tap anywhere on the map to check another spot.</p>
 
                     <div id="scoreCard" role="status">

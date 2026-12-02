@@ -353,6 +353,8 @@ let leftMode="mine";
 function setLeft(mode){leftMode=mode;$("leftMine").setAttribute("aria-pressed",mode==="mine");$("leftUniform").setAttribute("aria-pressed",mode==="uniform");drawWorld()}
 $("leftMine").onclick=()=>setLeft("mine");$("leftUniform").onclick=()=>setLeft("uniform");
 $("swipe").oninput=()=>{fraction=Number($("swipe").value)/100;drawWorld()};
+$("worldmap").addEventListener("mousemove",e=>{ if(!revealed)return; const rect=$("worldmap").getBoundingClientRect(); const x=(e.clientX-rect.left)/rect.width; $("worldmap").style.cursor=Math.abs(x-fraction)*rect.width<12?"ew-resize":"crosshair"; });
+$("worldmap").addEventListener("mouseleave",()=>{$("worldmap").style.cursor="";});
 // Explore the Earth: scroll steps turn a globe to five regions. Values come from our own CMIP6
 // extraction (data/warming.js): change at +2°C global warming vs 1850–1900. The globe colors each
 // region by its annual mean; the chart shows its four seasons against that annual line and Earth's.
