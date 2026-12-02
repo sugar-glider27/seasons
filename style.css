@@ -3,7 +3,7 @@
 
 .ramp{display:grid;grid-template-columns:repeat(5,1fr);width:190px}.ramp i{grid-column:1/-1;width:100%;margin-bottom:3px}.ramp span{text-align:center}.ramp span:nth-child(2){text-align:left}.ramp span:last-child{text-align:right}
 /* Paint toolbar: a warm/cool segmented brush toggle and quiet history buttons. */
-#brushTools{gap:14px}
+#brushTools{gap:14px;align-items:flex-end}
 .switch{display:inline-flex;padding:4px;gap:4px;background:#e9e4d8;border:1px solid #d6d0c2;border-radius:999px}
 .switch button{display:inline-flex;align-items:center;gap:9px;border:0;border-radius:999px;padding:8px 18px 8px 9px;font-weight:600;color:#4b5a5f;background:transparent;transition:background .2s,color .2s,box-shadow .2s}
 .switch .swatch{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;font:700 15px/1 var(--mono);color:#fff}
@@ -109,3 +109,29 @@
 .side-switch button[aria-pressed=true]{background:#182b35;color:#fff}
 .side-switch button:hover:not([aria-pressed=true]){background:#f6f2ea}
 @media(max-width:560px){.side-switch button{padding:6px 9px;font-size:12px}.side-box{padding:8px 9px}}
+
+/* Mean card: your global mean against the +2°C target */
+.mean-card{margin-left:auto;min-width:250px;padding:12px 16px 12px;background:#fffdf8;border:1px solid #e2dccf;border-radius:10px;box-shadow:0 1px 3px #182b350d;transition:border-color .25s,box-shadow .25s}
+.mean-row{display:flex;justify-content:space-between;align-items:flex-end;gap:18px}
+.mean-row p{margin:0;display:flex;flex-direction:column}
+.mean-row span{font:650 10px/1.4 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:#7d8b8f}
+.mean-you b{font:normal 30px/1.05 var(--serif);letter-spacing:-.02em;color:var(--ink)}
+.mean-target{text-align:right}
+.mean-target b{font:600 15px/1.4 var(--mono);color:#7d8b8f}
+.mean-track{position:relative;height:6px;margin:10px 0 9px;background:#ece6da;border-radius:6px}
+.mean-track i{position:absolute;left:0;top:0;bottom:0;border-radius:6px;background:linear-gradient(90deg,#f8b490,#e0714f);transition:width .2s}
+.mean-goal{position:absolute;top:-4px;bottom:-4px;width:2px;margin-left:-1px;background:var(--ink);border-radius:2px}
+.mean-status{margin:0;font:650 11px/1.4 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:#b0583c}
+.mean-card[data-state=over] .mean-status{color:#3f7a90}
+.mean-card[data-state=over] .mean-track i{background:linear-gradient(90deg,#f8b490,#e0714f 70%,#ab414e)}
+.mean-card[data-state=done]{border-color:#9cc3a4;box-shadow:0 0 0 3px #9cc3a433}
+.mean-card[data-state=done] .mean-status{color:#3d7a4c}
+@media(max-width:720px){.mean-card{margin-left:0;width:100%}}
+
+/* Brush cursor ring on the paint map */
+.world-frame:has(#brushRing:not([hidden])) #worldmap{cursor:none}
+#brushRing{position:absolute;transform:translate(-50%,-50%);border-radius:50%;border:2px dashed;pointer-events:none}
+#brushRing::after{content:"";position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px;border-radius:50%;background:currentColor}
+#brushRing span{position:absolute;left:100%;top:50%;margin-left:6px;transform:translateY(-50%);font:600 11px var(--mono);white-space:nowrap;padding:1px 5px;border-radius:4px;background:#fffdf8d9}
+#brushRing[data-brush=warm]{color:#a8452c;border-color:#b0583c;background:#e0714f26}
+#brushRing[data-brush=cool]{color:#2f6a80;border-color:#3f7a90;background:#5f9bb026}

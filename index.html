@@ -6,10 +6,12 @@
     <meta name="theme-color" content="#111c2a">
     <title>Where would you put two degrees?</title>
     <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="layout-preview.css"> <!-- TEMPORARY: layout preview -->
     <script defer src="vendor/d3.min.js"></script>
     <script defer src="data/coast.js"></script>
     <script defer src="data/warming.js"></script>
     <script defer src="app.js"></script>
+    <script defer src="layout-preview.js"></script> <!-- TEMPORARY: layout preview -->
 </head>
 
 <body>
@@ -63,10 +65,17 @@
                         <button id="reset"><svg aria-hidden="true" viewBox="0 0 16 16"><path d="M13.5 8A5.5 5.5 0 1 1 11.6 3.8M12 1v3.3H8.7"/></svg>Reset</button>
                     </div>
 
-                    <div class="readout paint-means">
-                        <span>Target mean <b id="globalMean"></b></span>
-                        <span>Your mean <b id="budget"></b></span>
-                        <span id="toGo" aria-live="polite"></span>
+                    <!-- Mean card: your global mean against the +2°C target -->
+                    <div class="mean-card" id="meanCard">
+                        <div class="mean-row">
+                            <p class="mean-you"><span>Your mean</span><b id="budget"></b></p>
+                            <p class="mean-target"><span>Target</span><b id="globalMean"></b></p>
+                        </div>
+                        <div class="mean-track" aria-hidden="true">
+                            <i id="meanFill"></i>
+                            <span class="mean-goal"></span>
+                        </div>
+                        <p class="mean-status" id="toGo" aria-live="polite"></p>
                     </div>
                 </div>
 
@@ -92,6 +101,7 @@
                     <canvas id="worldmap" width="960" height="480" aria-label="World map for painting and comparing temperature changes"></canvas>
                     <canvas id="modelmap" width="960" height="480" aria-hidden="true" hidden></canvas>
                     <div id="cut" hidden><span>↔</span></div>
+                    <div id="brushRing" aria-hidden="true" hidden><span></span></div>
                     <div id="pinTip" role="status" hidden>
                         <b id="pinPlace"></b>
                         <span id="pinValues"></span>

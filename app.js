@@ -25,6 +25,8 @@ const modelMean=avg(fields.annual);
 $("actualMean").textContent="+"+modelMean.toFixed(2)+"°C";
 const targetWarming = 2;
 $("globalMean").textContent=fmt2(targetWarming);
+const meanScale=3;  // the mean bar runs from 0 to +3°C
+document.querySelector(".mean-goal").style.left=targetWarming/meanScale*100+"%";
 const startingWarming = 1.5;
 const uniform = new Float64Array(size).fill(targetWarming);
 let paint=new Float64Array(size).fill(startingWarming), brush=1, revealed=false, fraction=.5, drawGesture=null, history=[];
@@ -140,7 +142,10 @@ function drawWorld(){
   }
   const mean=avg(paint),gap=targetWarming-mean;
   $("budget").textContent=fmt2(mean);
-  $("toGo").textContent=Math.abs(gap)<.005?"On target":Math.abs(gap).toFixed(2)+"°C "+(gap>0?"to go":"over");
+  const state=Math.abs(gap)<.005?"done":gap>0?"under":"over";
+  $("toGo").textContent=state=="done"?"✓ On target":Math.abs(gap).toFixed(2)+"°C "+(gap>0?"to go":"over");
+  $("meanCard").dataset.state=state;
+  $("meanFill").style.width=clamp(mean/meanScale,0,1)*100+"%";
   $("undo").disabled=!history.length;
   $("reveal").disabled=atStart;
   placePinTip();
@@ -173,7 +178,17 @@ function drag(from,to){
   }
   drawWorld();
 }
-function chooseBrush(sign){brush=sign;updateRegionStep();$("warmer").setAttribute("aria-pressed",sign===1);$("cooler").setAttribute("aria-pressed",sign===-1)}
+// Cursor ring: shows the brush's size and direction while the mouse is over the map.
+// The ring spans the brush diameter (2 × brushRadius degrees of longitude); near the map edges it is clipped.
+const ring=$("brushRing");
+function moveRing(e){
+  if(revealed||e.pointerType==="touch"){ring.hidden=true;return}
+  const frame=ring.parentElement.getBoundingClientRect(),size=2*brushRadius/360*frame.width;
+  ring.style.cssText=`left:${e.clientX-frame.left}px;top:${e.clientY-frame.top}px;width:${size}px;height:${size}px`;
+  ring.hidden=false;
+}
+function styleRing(){ring.dataset.brush=brush>0?"warm":"cool";ring.firstChild.textContent=(brush>0?"+":"−")+passWarming+"°C"}
+function chooseBrush(sign){brush=sign;updateRegionStep();styleRing();$("warmer").setAttribute("aria-pressed",sign===1);$("cooler").setAttribute("aria-pressed",sign===-1)}
 $("warmer").onclick=()=>chooseBrush(1);$("cooler").onclick=()=>chooseBrush(-1);
 $("undo").onclick=()=>{if(history.length){paint=history.pop();drawWorld()}};
 $("reset").onclick=()=>{saveBrush();paint.fill(startingWarming);drawWorld()};
@@ -209,11 +224,14 @@ world.onpointerdown=e=>{
   else{pin=[lon,lat];picked=true;drawWorld();showPin()}
 };
 world.onpointermove=e=>{
+  moveRing(e);
   if(!drawGesture)return;const [x,y]=position(e,world),point=[x*360-180,90-y*180];
   if(drawGesture.kind==="swipe"){fraction=x;drawWorld()}
   else if(paintDistance(...drawGesture.last,...point)>1){drag(drawGesture.last,point);drawGesture.last=point}
 };
 world.onpointerup=world.onpointercancel=world.onlostpointercapture=()=>{drawGesture=null};
+world.onpointerleave=()=>{if(!drawGesture)ring.hidden=true};
+styleRing();
 function accuracy(values){return 100*d3.sum(values,(v,i)=>Math.abs(v-fields.annual[i])<=.5?area[i]:0)/totalArea}
 function showPin(){
   const i=cell(...pin),diff=fields.annual[i]-paint[i];
@@ -254,7 +272,7 @@ function showScore(you,flat){
   $("surpriseBand").textContent=bandNames[surprise.b]+" · model "+fmt(surprise.model)+", you "+fmt(surprise.mine);
 }
 function setReveal(value){
-  revealed=value;
+  revealed=value;ring.hidden=true;
   for(const id of ["brushTools","altPaint"])$(id).hidden=value;
   for(const id of ["compareTools","results","cut"])$(id).hidden=!value;
   if(value){
