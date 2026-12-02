@@ -1,10 +1,9 @@
 "use strict";
 const $ = id => document.getElementById(id);
-let tempUnit="C";
-const temp=v=>tempUnit==="C"?Math.ceil(v):Math.floor(v*9/5+32);
-const fmt=v=>(v>=0?"+":"−")+temp(Math.abs(v))+"°"+tempUnit;
-const fmt2=v=>(v>=0?"+":"−")+(tempUnit==="C"?Math.abs(v).toFixed(2):(Math.abs(v)*9/5+32).toFixed(2))+"°"+tempUnit;
-const cols = 72, rows = 36, size = rows * cols;
+let tempUnit = "C";
+const temp = v => tempUnit === "C" ? v : v * 9 / 5;
+const fmt = v => (v >= 0 ? "+" : "−") + temp(Math.abs(v)).toFixed(1) + "°" + tempUnit;
+const fmt2 = fmt;const cols = 72, rows = 36, size = rows * cols;
 const seasons = ["DJF", "MAM", "JJA", "SON"];
 const months = ["Dec–Feb", "Mar–May", "Jun–Aug", "Sep–Nov"];
 const fields = CLIMATE.fields, land = WORLD.land;
@@ -283,14 +282,21 @@ world.onpointerup=world.onpointercancel=world.onlostpointercapture=()=>{drawGest
 world.onpointerleave=()=>{if(!drawGesture)ring.hidden=true};
 styleRing();
 function accuracy(values){return 100*d3.sum(values,(v,i)=>Math.abs(v-fields.annual[i])<=.5?area[i]:0)/totalArea}
-function showPin(){
-  const i=cell(...pin),diff=fields.annual[i]-paint[i];
-  $("pinPlace").textContent=coordinates(i);
-  $("pinValues").textContent="You "+fmt(paint[i])+" · Model "+fmt(fields.annual[i]);
-  $("pinDiff").textContent=Math.abs(diff)<.05?"Spot on":"Model is "+fmt(Math.abs(diff))+(diff>0?" warmer":" cooler");
-  $("pinDiff").dataset.dir=Math.abs(diff)<.05?"even":diff>0?"warmer":"cooler";
+
+function showPin() {
+  const i = cell(...pin);
+  const userValue = paint[i];
+  const modelValue = fields.annual[i];
+  const diff = modelValue - userValue;
+  $("pinPlace").textContent = coordinates(i);
+  $("pinValues").textContent = "You " + fmt(userValue) + " · Model " + fmt(modelValue);
+  if (Math.abs(diff) < 0.05) {$("pinDiff").textContent = "Spot on"; $("pinDiff").dataset.dir = "even";
+  } else {
+    $("pinDiff").textContent = "Model is " + fmt(Math.abs(diff)) + (diff > 0 ? " warmer" : " cooler");
+    $("pinDiff").dataset.dir = diff > 0 ? "warmer" : "cooler";}
   placePinTip();
 }
+
 // Keep the pin callout next to the pin, inside the map, flipping below the pin near the top edge.
 function placePinTip(){
   const tip=$("pinTip");tip.hidden=!(revealed&&picked);if(tip.hidden)return;
