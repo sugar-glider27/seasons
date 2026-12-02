@@ -90,3 +90,22 @@ body[data-layout=sticky]:not(:has(#results:not([hidden]))) .world-frame{max-widt
 .region-drop button[data-brush=cool]{background:#4f8aa0}
 @media(max-width:720px){.region-drop label{width:100%}.region-drop select{flex:1;min-width:0}}
 body[data-layout=dropdown]:not(:has(#results:not([hidden]))) .world-frame{max-width:calc((100svh - 300px) * 2)}
+
+
+/* ---------- Toolbar menu: "Paint a region" button beside the brush, regions in a pop-up list ---------- */
+.region-menu{display:none;position:relative}
+[data-layout=menu] .region-menu{display:block}
+[data-layout=menu] .regionPaint{display:none}
+.region-menu-btn{display:inline-flex;align-items:center;gap:8px;border-radius:99px;padding:8px 14px;font-weight:600;background:#fffdf8;border-color:#b9b2a3}
+.region-menu-btn[aria-expanded=true]{border-color:#182b35}
+.region-menu-btn[aria-expanded=true] span{display:inline-block;transform:rotate(180deg)}
+.region-menu-list{position:absolute;top:calc(100% + 6px);left:0;z-index:20;width:250px;padding:6px;background:#fffdf8;border:1px solid #d6d0c2;border-radius:10px;box-shadow:0 10px 24px #182b3526}
+.region-menu-step{margin:2px 8px 6px;font:600 11px var(--mono);color:#a8452c}
+.region-menu-list[data-brush=cool] .region-menu-step{color:#2f6a80}
+.region-menu-list hr{border:0;border-top:1px solid #e2dccf;margin:4px 0}
+.region-menu-list button{display:flex;justify-content:space-between;width:100%;border:0;border-radius:6px;padding:7px 8px;font-size:14px;text-align:left;background:none}
+.region-menu-list button small{font:12px var(--mono);color:#6b777b}
+.region-menu-list button:hover,.region-menu-list button:focus-visible{background:#fbe3d9;color:#8a3a22;outline:0}
+.region-menu-list[data-brush=cool] button:hover,.region-menu-list[data-brush=cool] button:focus-visible{background:#dcebf0;color:#24566a}
+.region-menu-list button:hover small,.region-menu-list button:focus-visible small{color:inherit}
+@media(max-width:720px){.region-menu-list{width:min(250px,90vw)}}

@@ -10,6 +10,7 @@
         ["swipe", "Swipe row"],
         ["sticky", "Sticky map"],
         ["dropdown", "Dropdown"],
+        ["menu", "Toolbar menu"],
     ];
 
     // Group the paint pieces so each layout can arrange them with CSS only.
@@ -121,6 +122,51 @@
     $("cooler").addEventListener("click", labelGo);
     labelGo();
 
+    // Toolbar menu: a "Paint a region" button next to the brush opens a list of regions.
+    // Hovering or focusing an item highlights it on the map; clicking paints it and keeps the menu open.
+    const menu = document.createElement("div");
+    menu.className = "region-menu";
+    menu.innerHTML = '<button type="button" class="region-menu-btn" aria-haspopup="true" aria-expanded="false">Paint a region <span aria-hidden="true">▾</span></button>' +
+        '<div class="region-menu-list" role="menu" hidden><p class="region-menu-step"></p></div>';
+    tools.querySelector(".switch").after(menu);
+    const menuBtn = menu.querySelector(".region-menu-btn"), list = menu.querySelector(".region-menu-list"), step = menu.querySelector(".region-menu-step");
+    const items = paintRegions.map((r, k) => {
+        if (k === 5) list.append(Object.assign(document.createElement("hr"), { role: "separator" }));
+        const b = document.createElement("button");
+        b.type = "button";
+        b.setAttribute("role", "menuitem");
+        b.innerHTML = "<span></span><small></small>";
+        b.firstChild.textContent = r.name;
+        b.lastChild.textContent = (r.share < .01 ? (r.share * 100).toFixed(1) : Math.round(r.share * 100)) + "%";
+        b.onclick = () => { paintRegion(r); hoverRegion = r; drawWorld(); };
+        b.onpointerenter = b.onfocus = () => { hoverRegion = r; drawWorld(); };
+        b.onpointerleave = () => { if (hoverRegion === r && document.activeElement !== b) { hoverRegion = null; drawWorld(); } };
+        list.append(b);
+        return b;
+    });
+    const labelStep = () => {
+        step.textContent = (brush > 0 ? "+" : "−") + regionStep.toFixed(1) + "°C per click";
+        list.dataset.brush = brush > 0 ? "warm" : "cool";
+    };
+    function openMenu(open, focusFirst) {
+        list.hidden = !open;
+        menuBtn.setAttribute("aria-expanded", open);
+        if (open) { labelStep(); if (focusFirst) items[0].focus(); }
+        else { hoverRegion = null; drawWorld(); }
+    }
+    menuBtn.onclick = () => openMenu(list.hidden, false);
+    menuBtn.onkeydown = e => { if (e.key === "ArrowDown") { e.preventDefault(); openMenu(true, true); } };
+    list.onkeydown = e => {
+        const k = items.indexOf(document.activeElement);
+        if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+            e.preventDefault();
+            items[(k + (e.key === "ArrowDown" ? 1 : items.length - 1)) % items.length].focus();
+        } else if (e.key === "Escape") { openMenu(false); menuBtn.focus(); }
+    };
+    document.addEventListener("pointerdown", e => { if (!list.hidden && !menu.contains(e.target)) openMenu(false); });
+    $("warmer").addEventListener("click", labelStep);
+    $("cooler").addEventListener("click", labelStep);
+
     // The floating switcher.
     const panel = document.createElement("div");
     panel.className = "layout-preview";
@@ -145,7 +191,7 @@
         localStorage.setItem("layoutPreview", key);
         const url = new URL(location.href);
         url.searchParams.set("layout", key);
-        history.replaceState(null, "", url);
+        window.history.replaceState(null, "", url);
     }
 
     const start = new URLSearchParams(location.search).get("layout") || localStorage.getItem("layoutPreview");
