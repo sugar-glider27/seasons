@@ -1,5 +1,9 @@
 "use strict";
 const $ = id => document.getElementById(id);
+let tempUnit="C";
+const temp=v=>tempUnit==="C"?Math.ceil(v):Math.floor(v*9/5+32);
+const fmt=v=>(v>=0?"+":"−")+temp(Math.abs(v))+"°"+tempUnit;
+const fmt2=v=>(v>=0?"+":"−")+(tempUnit==="C"?Math.abs(v).toFixed(2):(Math.abs(v)*9/5+32).toFixed(2))+"°"+tempUnit;
 const cols = 72, rows = 36, size = rows * cols;
 const seasons = ["DJF", "MAM", "JJA", "SON"];
 const months = ["Dec–Feb", "Mar–May", "Jun–Aug", "Sep–Nov"];
@@ -15,14 +19,31 @@ function cell(lon,lat){
 const area = Float64Array.from({length:size},(_,i)=>Math.cos(latAt(i)*Math.PI/180));
 const totalArea = d3.sum(area);
 const avg = arr => d3.sum(arr,(v,i)=>v*area[i])/totalArea;
-const fmt = v => (v>=0?"+":"")+v.toFixed(1)+"°C";
-const fmt2 = v => (v>=0?"+":"−")+Math.abs(v).toFixed(2)+"°C";
+const staticTemps=new Map();
+function convertStaticTemps(){
+  const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT,{ acceptNode(node){ return node.parentElement.closest("#unitToggle") ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT; } });
+  let node;
+  while(node=walker.nextNode()){
+    if(!staticTemps.has(node))staticTemps.set(node,node.textContent);
+    node.textContent=staticTemps.get(node).replace(/([+\-−]?\d+(?:\.\d+)?)°C/g,(_,v)=> (Number(v)>=0?"+":"−")+temp(Math.abs(Number(v)))+"°F").replace(/°C/g,"°F");
+    if(tempUnit==="C")node.textContent=staticTemps.get(node);
+  }
+}
+$("unitToggle").onclick=()=>{ 
+  tempUnit=tempUnit==="C"?"F":"C"; 
+  $("unitToggle").setAttribute("aria-pressed",tempUnit==="F"); 
+  $("unitToggle").setAttribute("aria-label",tempUnit==="C"?"Switch to Fahrenheit":"Switch to Celsius"); 
+  convertStaticTemps(); 
+  $("actualMean").textContent=fmt2(modelMean); $("globalMean").textContent=fmt2(targetWarming); updateHeroLevel(); styleRing(); updateRegionStep(); drawWorld(); if(picked&&revealed)showPin(); 
+  if(revealed){ showScore(Math.round(accuracy(paint)),Math.round(accuracy(uniform))); } 
+  if(exploreReady){ showExplore(exploreRegion,exploreHome); writeExploreSteps(); } 
+};
 function coordinates(i){return Math.abs(latAt(i))+"°"+(latAt(i)>=0?"N":"S")+", "+Math.abs(lonAt(i))+"°"+(lonAt(i)>=0?"E":"W")}
 const palette = d3.scaleLinear().domain([-2,0,2,4,6,8]).range(["#77aabc","#f6e9cb","#f8b490","#ed805e","#ab414e","#592944"]).clamp(true);
 const rgb = Array.from({length:1001},(_,i)=>d3.rgb(palette(i/100-2)));
 const color = v => rgb[clamp(Math.round((v+2)*100),0,1000)];
 const modelMean=avg(fields.annual);
-$("actualMean").textContent="+"+modelMean.toFixed(2)+"°C";
+$("actualMean").textContent=fmt2(modelMean);
 const targetWarming = 2;
 $("globalMean").textContent=fmt2(targetWarming);
 const meanScale=3;  // the mean bar runs from 0 to +3°C
@@ -48,7 +69,7 @@ let angle=-22,level=0,scrollLevel=0,elapsed=0,heroInView=true,lastHero=null,hero
 function updateHeroLevel(){
   level=2*Math.max(scrollLevel,elapsed/openingDuration);
   $("warming").textContent=fmt(level);
-  $("era").textContent=level<.03?"1850–1900 reference":level>1.96?"A +2°C world · CMIP6 warming level":"Global warming level · relative to 1850–1900";
+  $("era").textContent=level<.03?"1850–1900 reference":level>1.96?"A "+fmt(targetWarming)+" world · CMIP6 warming level":"Global warming level · relative to 1850–1900";
 }
 function drawHero(){
   const n=hero.width, c=heroCtx, r=n*.455, p=globeProjection(n,[angle,17],r);
@@ -143,7 +164,7 @@ function drawWorld(){
   const mean=avg(paint),gap=targetWarming-mean;
   $("budget").textContent=fmt2(mean);
   const state=Math.abs(gap)<.005?"done":gap>0?"under":"over";
-  $("toGo").textContent=state=="done"?"✓ On target":Math.abs(gap).toFixed(2)+"°C "+(gap>0?"to go":"over");
+  $("toGo").textContent=state=="done"?"✓ On target":fmt2(Math.abs(gap))+(gap>0?" to go":" over");
   $("meanCard").dataset.state=state;
   $("meanFill").style.width=clamp(mean/meanScale,0,1)*100+"%";
   $("undo").disabled=!history.length;
@@ -187,7 +208,7 @@ function moveRing(e){
   ring.style.cssText=`left:${e.clientX-frame.left}px;top:${e.clientY-frame.top}px;width:${size}px;height:${size}px`;
   ring.hidden=false;
 }
-function styleRing(){ring.dataset.brush=brush>0?"warm":"cool";ring.firstChild.textContent=(brush>0?"+":"−")+passWarming+"°C"}
+function styleRing(){ring.dataset.brush=brush>0?"warm":"cool";ring.firstChild.textContent=(brush>0?"+":"−")+fmt(passWarming)}
 function chooseBrush(sign){brush=sign;updateRegionStep();styleRing();$("warmer").setAttribute("aria-pressed",sign===1);$("cooler").setAttribute("aria-pressed",sign===-1)}
 $("warmer").onclick=()=>chooseBrush(1);$("cooler").onclick=()=>chooseBrush(-1);
 $("undo").onclick=()=>{if(history.length){paint=history.pop();drawWorld()}};
@@ -214,8 +235,37 @@ for(const region of paintRegions){
   b.onpointerleave=b.onblur=()=>{if(hoverRegion===region){hoverRegion=null;drawWorld()}};
   $("regionChips").append(b);
 }
-function updateRegionStep(){$("regionStep").style.color=brush>0?"#a8452c":"#3f7891";$("regionStep").textContent="· "+(brush>0?"+":"−")+regionStep.toFixed(1)+"°C per click"}
+function updateRegionStep(){$("regionStep").style.color=brush>0?"#a8452c":"#3f7891";$("regionStep").textContent="Paint a region "+fmt(regionStep)}
 updateRegionStep();
+const menuToggle=$("menuToggle"),menuOpen=()=>menuToggle.getAttribute("aria-expanded")==="true";
+function setMenu(open){
+  menuToggle.setAttribute("aria-expanded",open);
+  if(!open&&hoverRegion){hoverRegion=null;drawWorld()}
+}
+menuToggle.onclick=()=>setMenu(!menuOpen());
+document.addEventListener("pointerdown",e=>{if(!$("regionMenu").contains(e.target))setMenu(false)});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&menuOpen()){setMenu(false);menuToggle.focus()}});
+const chips=$("regionChips"),grip=$("regionGrip");
+let gripDrag=null;
+function chipsRange(){
+  const had=chips.style.maxHeight;
+  chips.style.maxHeight="";const min=chips.offsetHeight;
+  chips.style.maxHeight=chips.scrollHeight+"px";const max=chips.offsetHeight;
+  chips.style.maxHeight=had;
+  return [min,max];
+}
+const sizeChips=(h,[min,max])=>{chips.style.maxHeight=clamp(h,min,max)+"px"};
+grip.onpointerdown=e=>{
+  if(!e.isPrimary||e.button)return;
+  gripDrag={y:e.clientY,h:chips.offsetHeight,range:chipsRange()};
+  grip.setPointerCapture(e.pointerId);
+};
+grip.onpointermove=e=>{if(gripDrag)sizeChips(gripDrag.h+e.clientY-gripDrag.y,gripDrag.range)};
+grip.onpointerup=grip.onpointercancel=grip.onlostpointercapture=()=>{gripDrag=null};
+grip.onkeydown=e=>{
+  const dir={ArrowDown:1,ArrowUp:-1}[e.key];if(!dir)return;
+  e.preventDefault();sizeChips(chips.offsetHeight+dir*50,chipsRange());
+};
 const world=$("worldmap");
 world.onpointerdown=e=>{
   const [x,y]=position(e,world),lon=x*360-180,lat=90-y*180;world.setPointerCapture(e.pointerId);
@@ -237,7 +287,7 @@ function showPin(){
   const i=cell(...pin),diff=fields.annual[i]-paint[i];
   $("pinPlace").textContent=coordinates(i);
   $("pinValues").textContent="You "+fmt(paint[i])+" · Model "+fmt(fields.annual[i]);
-  $("pinDiff").textContent=Math.abs(diff)<.05?"Spot on":"Model is "+Math.abs(diff).toFixed(1)+"°C "+(diff>0?"warmer":"cooler");
+  $("pinDiff").textContent=Math.abs(diff)<.05?"Spot on":"Model is "+fmt(Math.abs(diff))+(diff>0?" warmer":" cooler");
   $("pinDiff").dataset.dir=Math.abs(diff)<.05?"even":diff>0?"warmer":"cooler";
   placePinTip();
 }
@@ -267,13 +317,13 @@ function showScore(you,flat){
   const lead=you-flat,{best,surprise}=bandReport();
   $("verdict").textContent=lead>=3?"You read the planet well.":lead>-3?"A fair start. Real warming is less even than it looks.":"Not quite! Compare your guess with the actual map.";
   $("numYou").textContent=you+"%";$("barYou").style.width=you+"%";
-  $("flatMark").style.left=flat+"%";$("flatLabel").textContent="Same +2°C everywhere: "+flat+"%";
+  $("flatMark").style.left=flat+"%";$("flatLabel").textContent="Same "+fmt(targetWarming)+" everywhere: "+flat+"%";
   $("bestBand").textContent=bandNames[best.b]+" · "+Math.round(best.share*100)+"% matched";
   $("surpriseBand").textContent=bandNames[surprise.b]+" · model "+fmt(surprise.model)+", you "+fmt(surprise.mine);
 }
 function setReveal(value){
-  revealed=value;ring.hidden=true;
-  for(const id of ["brushTools","altPaint"])$(id).hidden=value;
+  revealed=value;ring.hidden=true;setMenu(false);
+  for(const id of ["brushTools","altPaint","regionMenu"])$(id).hidden=value;
   for(const id of ["compareTools","results","cut"])$(id).hidden=!value;
   if(value){
     // Score the painted pattern at the same +2°C mean as the uniform guess.
@@ -281,7 +331,7 @@ function setReveal(value){
     $("shiftNote").hidden=Math.abs(offset)<.005;
     if(!$("shiftNote").hidden){
       saveBrush();paint=paint.map(v=>Math.max(0,v+offset));
-      $("shiftNote").textContent="Your map averaged "+fmt2(targetWarming-offset)+", so we shifted it "+fmt2(offset)+" to compare at +2°C. Same pattern.";
+      $("shiftNote").textContent="Your map averaged "+fmt2(targetWarming-offset)+", so we shifted it "+fmt2(offset)+" to compare at "+fmt(targetWarming)+". Same pattern.";
     }
     if($("calendar").hidden){
       $("calendar").hidden=false;
@@ -392,7 +442,7 @@ function drawSeasonChart(){
   const t=chart.transition().duration(reducedMotion.matches?0:600).ease(d3.easeCubicOut);
   barGroups.data(values).classed("top",(v,k)=>k===top);
   barGroups.select("rect").transition(t).attr("y",v=>chartY(v)).attr("height",v=>chartY(0)-chartY(v)).attr("fill",v=>palette(v));
-  barGroups.select(".value").text(v=>fmt(v).replace("°C","")).attr("y",chartY(0)-12).transition(t).attr("fill",v=>v>4.2?"#fff4ee":"#2a1a14");
+  barGroups.select(".value").text(v=>fmt(v).replace("°"+tempUnit,"")).attr("y",chartY(0)-12).transition(t).attr("fill",v=>v>4.2?"#fff4ee":"#2a1a14");
   // Keep the two line labels apart when the region's annual mean is close to Earth's.
   let yr=chartY(r.annual),ye=chartY(earthAnnual);
   const gap=34;if(Math.abs(yr-ye)<gap){const mid=(yr+ye)/2,s=yr<ye?-1:1;yr=mid+s*gap/2;ye=mid-s*gap/2}

@@ -19,6 +19,7 @@
             <a href="#studio">Paint</a>
             <a href="#calendar" hidden>Seasons</a>
         </nav>
+        <button id="unitToggle" class="unit-toggle" aria-label="Switch to Fahrenheit" aria-pressed="false"> °C <i></i> °F </button>
     </header>
 
     <main>
@@ -100,6 +101,14 @@
                     <canvas id="modelmap" width="960" height="480" aria-hidden="true" hidden></canvas>
                     <div id="cut" hidden><span>↔</span></div>
                     <div id="brushRing" aria-hidden="true" hidden><span></span></div>
+                    <div id="regionMenu">
+                        <button type="button" id="menuToggle" title="Paint a whole region" aria-label="Paint a whole region" aria-expanded="false" aria-controls="regionPanel"><i></i></button>
+                        <div id="regionPanel" role="group" aria-label="Paint a whole region">
+                            <p class="label" id="regionStep"></p>
+                            <div class="regionChips" id="regionChips"></div>
+                            <button type="button" id="regionGrip" title="Drag down to show more" aria-label="Drag down or press the arrow keys to resize the region list"></button>                            
+                        </div>
+                    </div>
                     <div id="pinTip" role="status" hidden>
                         <b id="pinPlace"></b>
                         <span id="pinValues"></span>
@@ -120,11 +129,11 @@
                 </div>
 
                 <!-- Region buttons and the reveal button (hidden after the reveal) -->
-                <div id="altPaint">
+                <!-- <div id="altPaint">
                     <div class="regionPaint" role="group" aria-labelledby="regionTitle">
                         <p class="label" id="regionTitle">Paint a whole region <span id="regionStep"></span></p>
                         <div class="regionChips" id="regionChips"></div>
-                    </div>
+                    </div> -->
 
                     <div class="tools">
                         <button class="primary" id="reveal">Reveal the projection →</button>
