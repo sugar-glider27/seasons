@@ -1,9 +1,13 @@
 "use strict";
 const $ = id => document.getElementById(id);
 let tempUnit = "C";
+// Every temperature on the page is a change, so °F is ×9/5 with no +32 (1°C of warming is 1.8°F).
 const temp = v => tempUnit === "C" ? v : v * 9 / 5;
-const fmt = v => (v >= 0 ? "+" : "−") + temp(Math.abs(v)).toFixed(1) + "°" + tempUnit;
-const fmt2 = fmt;const cols = 72, rows = 36, size = rows * cols;
+// deg: a size with no sign ("0.50°C"); fmt: a signed change ("+1.5°C"). digits defaults to one decimal;
+// the mean card and the global means use two, so the card cannot read "0.0 to go" before it is on target.
+const deg = (v, digits = 1) => temp(v).toFixed(digits) + "°" + tempUnit;
+const fmt = (v, digits = 1) => (v >= 0 ? "+" : "−") + deg(Math.abs(v), digits);
+const cols = 72, rows = 36, size = rows * cols;
 const seasons = ["DJF", "MAM", "JJA", "SON"];
 const months = ["Dec–Feb", "Mar–May", "Jun–Aug", "Sep–Nov"];
 const fields = CLIMATE.fields, land = WORLD.land;
@@ -19,21 +23,29 @@ const area = Float64Array.from({length:size},(_,i)=>Math.cos(latAt(i)*Math.PI/18
 const totalArea = d3.sum(area);
 const avg = arr => d3.sum(arr,(v,i)=>v*area[i])/totalArea;
 const staticTemps=new Map();
+// Static page text: "2°C" becomes "3.6°F" and back. Any sign stays as written ("+2°C" → "+3.6°F", "2°C" → "3.6°F").
+// The unit switch and the legend are skipped; the legend is redrawn by drawLegend.
 function convertStaticTemps(){
-  const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT,{ acceptNode(node){ return node.parentElement.closest("#unitToggle") ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT; } });
+  const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT,{acceptNode:node=>node.parentElement.closest("#unitToggle,.ramp")?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT});
   let node;
   while(node=walker.nextNode()){
     if(!staticTemps.has(node))staticTemps.set(node,node.textContent);
-    node.textContent=staticTemps.get(node).replace(/([+\-−]?\d+(?:\.\d+)?)°C/g,(_,v)=> (Number(v)>=0?"+":"−")+temp(Math.abs(Number(v)))+"°F").replace(/°C/g,"°F");
-    if(tempUnit==="C")node.textContent=staticTemps.get(node);
+    const text=staticTemps.get(node);
+    node.textContent=tempUnit==="C"?text:text.replace(/(\d+(?:\.\d+)?)°C/g,(_,v)=>+(v*9/5).toFixed(1)+"°F");
   }
+}
+// The color scale is set in °C (ticks 0–8); in °F the same ticks are labelled with their converted values.
+function drawLegend(){
+  const ticks=document.querySelectorAll(".ramp span");
+  [0,2,4,6,8].forEach((v,k)=>{ticks[k].textContent=+temp(v).toFixed(1)+(k===4?"+ °"+tempUnit:"")});
+  document.querySelector(".legend").dataset.unit=tempUnit;
 }
 $("unitToggle").onclick=()=>{ 
   tempUnit=tempUnit==="C"?"F":"C"; 
   $("unitToggle").setAttribute("aria-pressed",tempUnit==="F"); 
   $("unitToggle").setAttribute("aria-label",tempUnit==="C"?"Switch to Fahrenheit":"Switch to Celsius"); 
-  convertStaticTemps(); 
-  $("actualMean").textContent=fmt2(modelMean); $("globalMean").textContent=fmt2(targetWarming); updateHeroLevel(); styleRing(); updateRegionStep(); drawWorld(); if(picked&&revealed)showPin(); 
+  convertStaticTemps(); drawLegend(); 
+  $("actualMean").textContent=fmt(modelMean,2); $("globalMean").textContent=fmt(targetWarming,2); updateHeroLevel(); styleRing(); updateRegionStep(); drawWorld(); if(picked&&revealed)showPin(); 
   if(revealed){ showScore(Math.round(accuracy(paint)),Math.round(accuracy(uniform))); } 
   if(exploreReady){ showExplore(exploreRegion,exploreHome); writeExploreSteps(); } 
 };
@@ -42,9 +54,9 @@ const palette = d3.scaleLinear().domain([-2,0,2,4,6,8]).range(["#77aabc","#f6e9c
 const rgb = Array.from({length:1001},(_,i)=>d3.rgb(palette(i/100-2)));
 const color = v => rgb[clamp(Math.round((v+2)*100),0,1000)];
 const modelMean=avg(fields.annual);
-$("actualMean").textContent=fmt2(modelMean);
+$("actualMean").textContent=fmt(modelMean,2);
 const targetWarming = 2;
-$("globalMean").textContent=fmt2(targetWarming);
+$("globalMean").textContent=fmt(targetWarming,2);
 const meanScale=3;  // the mean bar runs from 0 to +3°C
 document.querySelector(".mean-goal").style.left=targetWarming/meanScale*100+"%";
 const startingWarming = 1.5;
@@ -161,9 +173,9 @@ function drawWorld(){
     modelCanvas.getContext("2d").clearRect(0,0,modelCanvas.width*fraction,modelCanvas.height);
   }
   const mean=avg(paint),gap=targetWarming-mean;
-  $("budget").textContent=fmt2(mean);
+  $("budget").textContent=fmt(mean,2);
   const state=Math.abs(gap)<.005?"done":gap>0?"under":"over";
-  $("toGo").textContent=state=="done"?"✓ On target":fmt2(Math.abs(gap))+(gap>0?" to go":" over");
+  $("toGo").textContent=state=="done"?"✓ On target":deg(Math.abs(gap),2)+(gap>0?" to go":" over");
   $("meanCard").dataset.state=state;
   $("meanFill").style.width=clamp(mean/meanScale,0,1)*100+"%";
   $("undo").disabled=!history.length;
@@ -207,7 +219,7 @@ function moveRing(e){
   ring.style.cssText=`left:${e.clientX-frame.left}px;top:${e.clientY-frame.top}px;width:${size}px;height:${size}px`;
   ring.hidden=false;
 }
-function styleRing(){ring.dataset.brush=brush>0?"warm":"cool";ring.firstChild.textContent=(brush>0?"+":"−")+fmt(passWarming)}
+function styleRing(){ring.dataset.brush=brush>0?"warm":"cool";ring.firstChild.textContent=fmt(brush*passWarming)}
 function chooseBrush(sign){brush=sign;updateRegionStep();styleRing();$("warmer").setAttribute("aria-pressed",sign===1);$("cooler").setAttribute("aria-pressed",sign===-1)}
 $("warmer").onclick=()=>chooseBrush(1);$("cooler").onclick=()=>chooseBrush(-1);
 $("undo").onclick=()=>{if(history.length){paint=history.pop();drawWorld()}};
@@ -234,7 +246,7 @@ for(const region of paintRegions){
   b.onpointerleave=b.onblur=()=>{if(hoverRegion===region){hoverRegion=null;drawWorld()}};
   $("regionChips").append(b);
 }
-function updateRegionStep(){$("regionStep").style.color=brush>0?"#a8452c":"#3f7891";$("regionStep").textContent="Paint a region "+fmt(regionStep)}
+function updateRegionStep(){$("regionStep").style.color=brush>0?"#a8452c":"#3f7891";$("regionStep").textContent="Paint a region "+fmt(brush*regionStep)}
 updateRegionStep();
 const menuToggle=$("menuToggle"),menuOpen=()=>menuToggle.getAttribute("aria-expanded")==="true";
 function setMenu(open){
@@ -337,7 +349,7 @@ function setReveal(value){
     $("shiftNote").hidden=Math.abs(offset)<.005;
     if(!$("shiftNote").hidden){
       saveBrush();paint=paint.map(v=>Math.max(0,v+offset));
-      $("shiftNote").textContent="Your map averaged "+fmt2(targetWarming-offset)+", so we shifted it "+fmt2(offset)+" to compare at "+fmt(targetWarming)+". Same pattern.";
+      $("shiftNote").textContent="Your map averaged "+fmt(targetWarming-offset,2)+", so we shifted it "+fmt(offset,2)+" to compare at "+fmt(targetWarming)+". Same pattern.";
     }
     if($("calendar").hidden){
       $("calendar").hidden=false;
