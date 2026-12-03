@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="theme-color" content="#111c2a">
+    <title>When Earth warms 2°C, does every place warm the same?</title>
+    <link rel="stylesheet" href="style.css">
+    <script defer src="vendor/d3.min.js"></script>
+    <script defer src="data/coast.js"></script>
+    <script defer src="data/warming.js"></script>
+    <script defer src="app.js"></script>
+</head>
+
+<body>
+    <header>
+        <a href="#start" class="brand"><i aria-hidden="true">◉</i> Two Degrees</a>
+        <nav aria-label="Chapters">
+            <a href="#studio">Paint</a>
+            <a href="#calendar" hidden>Seasons</a>
+        </nav>
+        <button id="unitToggle" class="unit-toggle" aria-label="Switch to Fahrenheit" aria-pressed="false"> °C <i></i> °F </button>
+    </header>
+
+    <main>
+        <!-- Opening: the first globe that turns red -->
+        <section id="start" class="hero">
+            <div class="hero-inner">
+                <div class="hero-copy">
+                    <p class="eyebrow">A climate story</p>
+                    <h1>When Earth <br>warms <em>2°C</em>, <br>does every place <br>warm the same?</h1>
+                    <p>We live on the same planet. Do we experience the same warming?</p>
+                    <a class="primary" href="#studio">Scroll to learn more <span>↓</span></a>
+                </div>
+
+                <figure class="planet">
+                    <canvas id="earth" width="580" height="580" aria-label="A slowly rotating globe showing a single global mean warming level"></canvas>
+                    <figcaption><span class="pulsar"></span> Global mean <b id="warming">+0.0°C</b></figcaption>
+                </figure>
+
+                <div class="hero-foot">
+                    <span id="era">1850–1900 reference</span>
+                    <span>Scroll through warming levels ↓</span>
+                </div>
+            </div>
+        </section>
+
+
+        <!-- Paint -->
+        <section class="paper chapter" id="studio">
+            <div class="wrap">
+                <h2><em>Your Earth.</em><br>Your prediction.</h2>
+                <p class="lead">Take a guess. Paint areas warmer or cooler to bring the global average to +2°C, then reveal the model.</p>
+
+                <!-- Painting tools (hidden after the reveal) -->
+                <div class="tools" id="brushTools">
+                    <div class="switch" role="group" aria-label="Brush">
+                        <button id="warmer" class="warm" aria-pressed="true"><span class="swatch" aria-hidden="true">+</span>Warmer</button>
+                        <button id="cooler" class="cool" aria-pressed="false"><span class="swatch" aria-hidden="true">−</span>Cooler</button>
+                    </div>
+
+                    <div id="regionMenu">
+                        <button type="button" id="menuToggle" title="Paint a whole region" aria-label="Paint a whole region" aria-expanded="false" aria-controls="regionPanel"><i></i><span>Paint a whole region</span></button>
+                        <div id="regionPanel" role="group" aria-label="Paint a whole region">
+                            <p class="label" id="regionStep"></p>
+                            <div class="regionChips" id="regionChips"></div>
+                            <button type="button" id="regionGrip" title="Drag down to show more" aria-label="Drag down or press the arrow keys to resize the region list"></button>                            
+                        </div>
+                    </div>
+                        
+
+                    <div class="history">
+                        <button id="undo"><svg aria-hidden="true" viewBox="0 0 16 16"><path d="M6 3.5 2.5 7 6 10.5M3 7h6.5a4 4 0 0 1 0 8H7"/></svg>Undo</button>
+                        <button id="reset"><svg aria-hidden="true" viewBox="0 0 16 16"><path d="M13.5 8A5.5 5.5 0 1 1 11.6 3.8M12 1v3.3H8.7"/></svg>Reset</button>
+                    </div>
+
+                    <!-- Mean card: your global mean against the +2°C target -->
+                    <div class="mean-card" id="meanCard">
+                        <div class="mean-row">
+                            <p class="mean-you"><span>Your mean</span><b id="budget"></b></p>
+                            <p class="mean-target"><span>Target</span><b id="globalMean"></b></p>
+                        </div>
+                        <div class="mean-track" aria-hidden="true">
+                            <i id="meanFill"></i>
+                            <span class="mean-goal"></span>
+                        </div>
+                        <p class="mean-status" id="toGo" aria-live="polite"></p>
+                    </div>
+                </div>
+
+                <!-- Comparison labels above each side of the map (shown after the reveal) -->
+                <div class="compare-head" id="compareTools" hidden>
+                    <div class="side-box left">
+                        <span class="side-tag">← Left</span>
+                        <div class="side-switch" role="group" aria-label="Left side of the map">
+                            <button id="leftMine" aria-pressed="true">My prediction</button>
+                            <button id="leftUniform" aria-pressed="false">Same +2°C everywhere</button>
+                        </div>
+                    </div>
+
+                    <div class="side-box right">
+                        <span class="side-tag">Right →</span>
+                        <b>Climate models</b>
+                        <small>11-model mean at +2°C</small>
+                    </div>
+                </div>
+
+                <!-- The map: painting canvas, model overlay, divider and pin callout -->
+                <div class="world-frame">
+                    <canvas id="worldmap" width="960" height="480" aria-label="World map for painting and comparing temperature changes"></canvas>
+                    <canvas id="modelmap" width="960" height="480" aria-hidden="true" hidden></canvas>
+                    <div id="cut" hidden><span>↔</span></div>
+                    <div id="brushRing" aria-hidden="true" hidden><span></span></div>
+                    <div id="pinTip" role="status" hidden>
+                        <b id="pinPlace"></b>
+                        <span id="pinValues"></span>
+                        <small id="pinDiff"></small>
+                    </div>
+                </div>
+
+                <div class="legend">
+                    <span>Temperature change</span>
+                    <div class="ramp">
+                        <i></i>
+                        <span>0</span>
+                        <span>2</span>
+                        <span>4</span>
+                        <span>6</span>
+                        <span>8+ °C</span>
+                    </div>
+                </div>
+
+                <!-- The reveal button (hidden after the reveal) -->
+                <div id="altPaint">
+                    <div class="tools">
+                        <button class="primary" id="reveal">Reveal the projection →</button>
+                    </div>
+                </div>
+                <!-- Results (shown after the reveal) -->
+                <div id="results" hidden>
+                    <input type="range" min="0" max="100" value="50" id="swipe" aria-label="Comparison divider" hidden>
+                    <p class="pinHint">Tap anywhere on the map to check another spot.</p>
+
+                    <div id="scoreCard" role="status">
+                        <p id="verdict"></p>
+                        <p class="scoreBig"><b id="numYou"></b><span>of Earth matched the model<small>within 0.5°C</small></span></p>
+                        <div class="scoreTrack">
+                            <i id="barYou"></i>
+                            <span id="flatMark"><em id="flatLabel"></em></span>
+                        </div>
+                        <p class="shiftNote" id="shiftNote" hidden></p>
+                        <div class="scoreFacts">
+                            <p><span>Closest</span><b id="bestBand"></b></p>
+                            <p><span>Biggest surprise</span><b id="surpriseBand"></b></p>
+                        </div>
+                    </div>
+
+                    <button id="edit"><svg aria-hidden="true" viewBox="0 0 16 16"><path d="M6 3.5 2.5 7 6 10.5M3 7h6.5a4 4 0 0 1 0 8H7"/></svg>Edit my prediction</button>
+                </div>
+            </div>
+        </section>
+
+
+        <!-- Explore the Earth -->
+        <section class="paper chapter" id="calendar" hidden>
+            <div class="wrap">
+                <p class="eyebrow">Four seasons, one place</p>
+                <h2>Explore <em>the Earth.</em></h2>
+                <p class="lead">You gave each place one color for the whole year. Would you paint January like July? Scroll to visit places that break the average.</p>
+
+                <div class="explore">
+                    <!-- Scroll steps (headlines and notes are filled in by app.js) -->
+                    <div class="explore-steps">
+                        <article class="estep" data-region="pacific">
+                            <p class="enum">01 / 04 · Equatorial Pacific</p>
+                            <h3></h3>
+                            <p class="note"></p>
+                        </article>
+
+                        <article class="estep" data-region="sahara">
+                            <p class="enum">02 / 04 · Sahara</p>
+                            <h3></h3>
+                            <p class="note"></p>
+                        </article>
+
+                        <article class="estep" data-region="arctic">
+                            <p class="enum">03 / 04 · Arctic Ocean</p>
+                            <h3></h3>
+                            <p class="note"></p>
+                        </article>
+
+                        <article class="estep" data-region="atlantic">
+                            <p class="enum">04 / 04 · Subpolar North Atlantic</p>
+                            <h3></h3>
+                            <p class="note"></p>
+                        </article>
+
+                        <article class="estep" data-region="western_na" data-home>
+                            <p class="enum">Your place</p>
+                            <h3></h3>
+                            <p class="note"></p>
+                        </article>
+                    </div>
+
+                    <!-- Sticky stage: globe + season chart -->
+                    <div class="explore-stage">
+                        <div class="stage-head">
+                            <p class="label" id="exploreName"></p>
+                            <p class="label stage-key">At +2°C global warming · vs 1850–1900</p>
+                        </div>
+
+                        <div class="stage-grid">
+                            <figure class="eglobe">
+                                <canvas id="exploreGlobe" width="520" height="520" aria-label="Globe centred on the selected region, colored by its annual mean warming"></canvas>
+                                <figcaption><span id="annualSwatch" aria-hidden="true"></span><b id="annualValue"></b><span>across the year · <span id="annualRatio"></span></span></figcaption>
+                            </figure>
+
+                            <figure class="echart">
+                                <svg id="seasonChart" role="img" aria-label="Warming in each season compared with the annual mean"></svg>
+                            </figure>
+                        </div>
+
+                        <p class="fine stage-note">Data extraction from 11 CMIP6 models: change during each model’s first 20 years at +2°C global warming, compared with 1850–1900. Each season is compared with the same months in 1850–1900. Regions are averaged over the outlined area, land or ocean only.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+
+        <!-- data and methods -->
+        <footer>
+            <div class="wrap">
+                <details>
+                    <summary>Data & methods</summary>
+                    <p>All maps and seasons come from our own extraction of CMIP6 monthly near-surface air temperature (tas) for 11 models, one per modelling centre, read from the public Google Cloud CMIP6 catalog (<code>scripts/cmip6_extract.py</code>). For each model we find its first 20-year period at +2°C global warming relative to 1850–1900 (all 11 reach it under SSP2-4.5, between 2015–2034 and 2064–2083) and compute the change for the year and for each season, each season compared with the same months in 1850–1900. Values are averaged onto 5° cells and across models with equal weight. The ensemble’s global annual mean is <span id="actualMean"></span>. Brush values and scores use cell surface area.</p>
+                    <p>The result matches the Copernicus Interactive Climate Atlas, which uses the same warming-level method, with a pattern correlation of 0.995. Explore the Earth averages each region over its outlined area, land or ocean only, using the models’ own land fractions; coastlines are from Natural Earth. The opening illustrates warming levels without assigning a future year to +2°C, since models reach it at different times.</p>
+                    <p><a href="https://console.cloud.google.com/marketplace/details/noaa-public/cmip6">CMIP6 on Google Cloud</a> · <a href="https://www.ipcc.ch/report/ar6/wg1/chapter/chapter-7/">IPCC climate feedbacks</a> · <a href="https://sugar-glider27.github.io/seasons/">Team’s original project</a> · Natural Earth geography</p>
+                </details>
+                <a href="#start">Back to the globe ↑</a>
+            </div>
+        </footer>
+    </main>
+</body>
+</html>
