@@ -22,6 +22,7 @@ Scroll the opening globe through warming levels. Paint the flat map by dragging,
 python3 -m venv .venv
 .venv/bin/pip install xarray zarr gcsfs pandas numpy cftime dask
 .venv/bin/python scripts/cmip6_extract.py   # temperatures -> data/warming.js
+.venv/bin/python scripts/global_series.py   # yearly global mean per model -> data/series.js (opening chart)
 .venv/bin/python scripts/coast.py           # land fraction + coastlines -> data/coast.js
 ```
 

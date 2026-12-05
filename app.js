@@ -1,5 +1,24 @@
 "use strict";
 const $ = id => document.getElementById(id);
+// Every load starts at the title: the browser doesn't restore the old scroll position, and in-page links
+// ("Scroll to learn more", the logo, "Back to the globe") scroll without putting #rise etc. in the address,
+// which would make a reload jump straight to that section.
+if("scrollRestoration" in window.history)window.history.scrollRestoration="manual";
+if(location.hash){
+  // Opened at an old #section: drop it, and undo the browser's jump to it, which happens on load.
+  window.history.replaceState(null,"",location.pathname+location.search);
+  const top=()=>window.scrollTo(0,0);
+  addEventListener("load",()=>{top();requestAnimationFrame(top)},{once:true});
+}
+window.scrollTo(0,0);
+document.addEventListener("click",e=>{
+  const link=e.target.closest('a[href^="#"]');
+  if(!link||e.defaultPrevented||e.button||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
+  const target=document.getElementById(link.getAttribute("href").slice(1));
+  if(!target)return;
+  e.preventDefault();
+  target.scrollIntoView();
+});
 let tempUnit = "C";
 // Every temperature on the page is a change, so °F is ×9/5 with no +32 (1°C of warming is 1.8°F).
 const temp = v => tempUnit === "C" ? v : v * 9 / 5;
@@ -26,7 +45,7 @@ const staticTemps=new Map();
 // Static page text: "2°C" becomes "3.6°F" and back. Any sign stays as written ("+2°C" → "+3.6°F", "2°C" → "3.6°F").
 // The unit switch and the legend are skipped; the legend is redrawn by drawLegend.
 function convertStaticTemps(){
-  const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT,{acceptNode:node=>node.parentElement.closest("#unitToggle,.ramp")?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT});
+  const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT,{acceptNode:node=>node.parentElement.closest("#unitToggle,.ramp,#riseChart")?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT});
   let node;
   while(node=walker.nextNode()){
     if(!staticTemps.has(node))staticTemps.set(node,node.textContent);
@@ -45,7 +64,7 @@ $("unitToggle").onclick=()=>{
   $("unitToggle").setAttribute("aria-pressed",tempUnit==="F"); 
   $("unitToggle").setAttribute("aria-label",tempUnit==="C"?"Switch to Fahrenheit":"Switch to Celsius"); 
   convertStaticTemps(); drawLegend(); 
-  $("actualMean").textContent=fmt(modelMean,2); $("globalMean").textContent=fmt(targetWarming,2); updateHeroLevel(); styleRing(); updateRegionStep(); drawWorld(); if(picked&&revealed)showPin(); 
+  $("actualMean").textContent=fmt(modelMean,2); $("globalMean").textContent=fmt(targetWarming,2); drawRiseAxes(); drawRise(riseP); styleRing(); updateRegionStep(); drawWorld(); if(picked&&revealed)showPin(); 
   if(revealed){ showScore(Math.round(accuracy(paint)),Math.round(accuracy(uniform))); } 
   if(exploreReady){ showExplore(exploreRegion,exploreHome); writeExploreSteps(); } 
 };
@@ -73,59 +92,236 @@ function globeProjection(n,position,radius){
   return d3.geoOrthographic().translate([n/2,n/2]).scale(radius).rotate([-position[0],-position[1]]).clipAngle(90);
 }
 
-const hero=$("earth"),heroCtx=hero.getContext("2d"),heroSection=$("start");
+// Earth is warming: as the reader scrolls through #rise, each model's global annual mean change
+// (data/series.js, from scripts/global_series.py) draws itself from 1850, and the globe beside the
+// chart takes the color of the 11-model average. The drawing stops in the year that average first
+// reaches +2°C; then each model's own +2°C period (data/warming.js) is marked on the target line.
+const hero=$("earth"),heroCtx=hero.getContext("2d"),rise=$("rise");
 const heroColor=d3.interpolateRgbBasis(["#63a9ed","#766cb4","#cf535a","#ef624e"]);
-const openingDuration=3500;
-let angle=-22,level=0,scrollLevel=0,elapsed=0,heroInView=true,lastHero=null,heroRequest=0;
-function updateHeroLevel(){
-  level=2*Math.max(scrollLevel,elapsed/openingDuration);
-  $("warming").textContent=fmt(level);
-  $("era").textContent=level<.03?"1850–1900 reference":level>1.96?"A "+fmt(targetWarming)+" world · CMIP6 warming level":"Global warming level · relative to 1850–1900";
-}
-function drawHero(){
-  const n=hero.width, c=heroCtx, r=n*.455, p=globeProjection(n,[angle,17],r);
-  c.clearRect(0,0,n,n);
-  const hue=heroColor(level/2);
-  c.beginPath();c.arc(n/2,n/2,r,0,2*Math.PI);c.fillStyle=hue;c.fill();
+let angle=-22,level=0,heroInView=true,lastHero=null,heroRequest=0;
+// Draws the globe into any canvas: centre (cx,cy) and radius r in that canvas's pixels. Sizes are in
+// units of u, so the globe looks the same at any resolution. o.ring and o.glow (0–1) fade the tick ring and
+// the first page's horizon glow; o.tint (0–1) is how much of the chart's warming colour to show; o.line
+// thins the lines when the globe is enlarged.
+function paintGlobe(c,cx,cy,r,o){
+  const u=r/263.9,w=u*o.line,W=c.canvas.width,H=c.canvas.height;
+  const p=d3.geoOrthographic().translate([cx,cy]).scale(r).rotate([-angle,-17]).clipAngle(90);
+  if(o.glow>0){
+    const g=c.createRadialGradient(cx,cy,r*.98,cx,cy,r*1.1);
+    g.addColorStop(0,`rgba(140,190,240,${.42*o.glow})`);g.addColorStop(1,"rgba(140,190,240,0)");
+    c.fillStyle=g;c.beginPath();c.arc(cx,cy,r*1.1,0,2*Math.PI);c.fill();
+  }
+  c.beginPath();c.arc(cx,cy,r,0,2*Math.PI);c.fillStyle=heroColor(clamp(level*o.tint/targetWarming,0,1));c.fill();
+  // Dotted land texture, only for the rows and columns on screen.
   c.save();c.beginPath();d3.geoPath(p,c)(land);c.clip();c.fillStyle="rgba(22,44,52,.30)";
-  for(let y=Math.floor(n/2-r);y<n/2+r;y+=5)for(let x=Math.floor(n/2-r)+(y%2)*2;x<n/2+r;x+=5)c.fillRect(x,y,1.4,1.4);
-  c.restore();line(c,p,graticule,"#35546868",.8);line(c,p,land,"#253c48",1.5);
-  const shade=c.createRadialGradient(n*.39,n*.34,n*.10,n*.52,n*.55,r*1.05);
+  const step=5*u,dot=1.4*u,y0=cy-r,first=Math.max(0,Math.ceil(-y0/step)),x0=Math.max(cx-r,-step),x1=Math.min(cx+r,W);
+  for(let row=first,y=y0+row*step;y<Math.min(cy+r,H);row++,y+=step){
+    const off=cx-r+(row%2)*2*u;
+    for(let x=off+Math.max(0,Math.ceil((x0-off)/step))*step;x<x1;x+=step)c.fillRect(x,y,dot,dot);
+  }
+  c.restore();line(c,p,graticule,"#35546868",.8*w);line(c,p,land,"#253c48",1.5*w);
+  const shade=c.createRadialGradient(cx-.242*r,cy-.352*r,.22*r,cx+.044*r,cy+.11*r,1.05*r);
   shade.addColorStop(0,"rgba(255,255,235,.15)");shade.addColorStop(.78,"rgba(18,37,49,.04)");shade.addColorStop(1,"rgba(18,37,49,.34)");
-  c.beginPath();c.arc(n/2,n/2,r,0,2*Math.PI);c.fillStyle=shade;c.fill();
-  c.strokeStyle="#aac1c369";c.lineWidth=1;c.beginPath();c.arc(n/2,n/2,r+10,0,2*Math.PI);c.stroke();
-  for(let k=0;k<120;k++){const a=k*Math.PI/60,L=k%10?3:8;c.beginPath();c.moveTo(n/2+Math.cos(a)*(r+14),n/2+Math.sin(a)*(r+14));c.lineTo(n/2+Math.cos(a)*(r+14+L),n/2+Math.sin(a)*(r+14+L));c.stroke()}
+  c.beginPath();c.arc(cx,cy,r,0,2*Math.PI);c.fillStyle=shade;c.fill();
+  if(o.ring>0){
+    c.globalAlpha=o.ring;c.strokeStyle="#aac1c369";c.lineWidth=u;c.beginPath();c.arc(cx,cy,r+10*u,0,2*Math.PI);c.stroke();
+    c.beginPath();
+    for(let k=0;k<120;k++){const a=k*Math.PI/60,L=(k%10?3:8)*u;c.moveTo(cx+Math.cos(a)*(r+14*u),cy+Math.sin(a)*(r+14*u));c.lineTo(cx+Math.cos(a)*(r+14*u+L),cy+Math.sin(a)*(r+14*u+L))}
+    c.stroke();c.globalAlpha=1;
+  }
 }
+// The globe beside the chart.
+function drawHero(){
+  const n=hero.width;
+  heroCtx.clearRect(0,0,n,n);
+  paintGlobe(heroCtx,n/2,n/2,n*.455,{ring:1,glow:0,tint:1,line:1});
+}
+
+// One globe for the first two screens. On the first page it is large and low, so only its top shows, like
+// a horizon, with two people standing on it. Scrolling to #rise shrinks it into its place beside the chart.
+// Until it arrives it is drawn on a screen-sized layer (.globe-layer) at screen resolution, so it stays sharp
+// and only the visible part is painted; then the canvas beside the chart takes over.
+const layer=document.createElement("canvas"),layerCtx=layer.getContext("2d");
+layer.className="globe-layer";layer.setAttribute("aria-hidden","true");document.body.append(layer);
+const walkers=[...document.querySelectorAll(".walker")];
+let globeFrame=0,globeLayer=null,risePlayed=false;  // globeLayer: the layer's current geometry while it is showing
+function globeRest(){  // where the globe sits beside the chart; offsets are not affected by scrolling effects
+  let left=0,top=0;
+  for(let el=hero;el;el=el.offsetParent){left+=el.offsetLeft;top+=el.offsetTop}
+  return {left,top,size:hero.offsetWidth};
+}
+function sizeGlobes(){
+  const d=clamp(devicePixelRatio||1,1,2);
+  layer.width=Math.round(innerWidth*d);layer.height=Math.round(innerHeight*d);
+  const n=Math.round(hero.offsetWidth*d);
+  if(n&&hero.width!==n){hero.width=hero.height=n;drawHero()}
+}
+function drawLayer(){
+  const g=globeLayer,d=layer.width/innerWidth;
+  layerCtx.clearRect(0,0,layer.width,layer.height);
+  paintGlobe(layerCtx,g.cx*d,g.cy*d,g.r*d,{ring:g.ring,glow:1-g.ring,tint:g.ring,line:Math.min(1,1.8/g.scale)});
+}
+function placeGlobe(){
+  globeFrame=0;
+  const vw=innerWidth,vh=innerHeight,phone=vw<=720,h=globeRest();
+  // Start: a large globe whose top sits low on the first page. End: its place beside the chart.
+  const d0=phone?vw*1.7:Math.max(vw*1.35,vh*1.6),x0=vw*(phone?.5:.62)-d0/2,y0=vh*(phone?.8:.66)-d0*.045;
+  // It arrives as soon as its spot beside the chart is fully on screen (5% margin at the bottom), and from
+  // then on simply scrolls with the page. The target moves with the page, so arriving is seamless.
+  const arrive=Math.max(1,h.top+h.size-vh*.95),rest=h.top-scrollY;
+  const t=clamp(scrollY/arrive,0,1),e=t*t*(2-t);  // gentle start, no slowdown at the end
+  const size=d0+(h.size-d0)*e,left=x0+(h.left-x0)*e,top=y0+(rest-y0)*e;
+  const R=size*.455,cx=left+size/2,cy=top+size/2;
+  const showing=t<1;
+  layer.hidden=!showing;hero.style.visibility=showing?"hidden":"";
+  if(showing){globeLayer={cx,cy,r:R,scale:size/h.size,ring:clamp((t-.55)/.4,0,1)};drawLayer()}
+  else if(globeLayer){globeLayer=null;drawHero()}
+  // The chart plays once the globe has arrived beside it (after this script has run, hence the microtask).
+  if(!showing&&!risePlayed){risePlayed=true;queueMicrotask(playRise)}
+  scheduleHero();
+  // Two people on the horizon at different latitudes: one low on the curve, one near the top.
+  const fade=clamp(1-t*3,0,1),spots=walkerSpots(vw,vh,phone,x0+d0/2,y0+d0/2,d0*.455);
+  walkers.forEach((el,k)=>{
+    const a=spots[k];
+    el.style.opacity=fade;el.toggleAttribute("hidden",fade===0);
+    el.style.transform=`translate(${cx+R*Math.sin(a)}px,${cy-R*Math.cos(a)}px) rotate(${a}rad)`;
+  });
+}
+// Angles (radians from the top of the globe) for the two people, as close as possible to the preferred
+// ones while keeping each person clear of the first page's text and button. Worked out once per window size,
+// from where everything sits before scrolling.
+let spotsKey="",spotsCache=null;
+function walkerSpots(vw,vh,phone,cx,cy,R){
+  const key=vw+"x"+vh;
+  if(key===spotsKey)return spotsCache;
+  // The rectangles of the actual lines of text (not the full-width blocks) and of the button.
+  const copy=[...document.querySelectorAll(".hero-copy h1,.hero-copy>p,.hero-copy .primary")].flatMap(el=>{
+    const range=document.createRange();range.selectNodeContents(el);
+    return [...(el.matches(".primary")?[el.getBoundingClientRect()]:range.getClientRects())];
+  }).map(b=>({l:b.left-(phone?10:28),r:b.right+(phone?10:28),t:b.top+scrollY-(phone?8:16),b:b.bottom+scrollY+(phone?8:16)}));
+  const w=phone?22:36,ht=phone?55:90;  // the .walker sizes in style.css
+  const clear=a=>{
+    // Feet on the globe; the head leans outward with the curve.
+    const x=cx+R*Math.sin(a),y=cy-R*Math.cos(a),hx=x+ht*Math.sin(a),hy=y-ht*Math.cos(a);
+    const l=Math.min(x,hx)-w/2,r=Math.max(x,hx)+w/2,top=Math.min(y,hy),bottom=Math.max(y,hy);
+    return l>8&&r<document.documentElement.clientWidth-12&&bottom<vh-24&&copy.every(c=>r<c.l||l>c.r||bottom<c.t||top>c.b);
+  };
+  const pick=(want,ok=()=>true)=>{
+    let best=want,gap=Infinity;
+    for(let a=-1.1;a<=1.1;a+=.01)if(ok(a)&&clear(a)&&Math.abs(a-want)<gap){gap=Math.abs(a-want);best=a}
+    return best;
+  };
+  // One near the top of the globe (far north), one further down its side (closer to the tropics),
+  // on whichever side has room.
+  const a0=pick(phone?-.15:-.2),a1=pick(a0+.6,a=>Math.abs(a-a0)>=.35&&Math.abs(a)>Math.abs(a0)+.15);
+  spotsKey=key;spotsCache=[a0,a1];
+  return spotsCache;
+}
+const queueGlobe=()=>{if(!globeFrame)globeFrame=requestAnimationFrame(placeGlobe)};
+window.addEventListener("scroll",queueGlobe,{passive:true});
+window.addEventListener("resize",()=>{sizeGlobes();queueGlobe()});
+document.fonts.ready.then(()=>{spotsKey="";queueGlobe()});
+
+// The globe turns slowly while it is on screen (not with reduced motion); its colour comes from the chart.
+const redrawGlobe=()=>globeLayer?drawLayer():drawHero();
 function animateHero(now){
   heroRequest=0;
-  if(!heroInView||document.hidden||reducedMotion.matches){lastHero=null;return}
+  if(!(heroInView||globeLayer)||document.hidden||reducedMotion.matches){lastHero=null;return}
   if(lastHero===null)lastHero=now;
-  if(now-lastHero>=55){
-    const step=Math.min(now-lastHero,100);
-    elapsed=Math.min(elapsed+step,openingDuration);
-    angle+=step*.0025;
-    updateHeroLevel();drawHero();
-    lastHero=now;
-  }
+  if(now-lastHero>=40){angle+=Math.min(now-lastHero,100)*.0025;redrawGlobe();lastHero=now}
   heroRequest=requestAnimationFrame(animateHero);
 }
 function scheduleHero(){
-  if(!heroInView||document.hidden||reducedMotion.matches){
-    cancelAnimationFrame(heroRequest);
-    heroRequest=0;lastHero=null;
-  }
-  if(!heroInView||document.hidden||heroRequest)return;
-  drawHero();
-  if(!reducedMotion.matches)heroRequest=requestAnimationFrame(animateHero);
+  const on=(heroInView||globeLayer)&&!document.hidden&&!reducedMotion.matches;
+  if(!on){cancelAnimationFrame(heroRequest);heroRequest=0;lastHero=null;return}
+  if(!heroRequest)heroRequest=requestAnimationFrame(animateHero);
 }
 new IntersectionObserver(entries=>{heroInView=entries[0].isIntersecting;scheduleHero()}).observe(hero);
-document.addEventListener("visibilitychange",scheduleHero);reducedMotion.addEventListener("change",scheduleHero);
-function scrollOpening(){
-  const box=heroSection.getBoundingClientRect();
-  scrollLevel=clamp(-box.top/Math.max(1,box.height-innerHeight*.88),0,1);
-  updateHeroLevel();
-  if(reducedMotion.matches&&heroInView)drawHero();
+document.addEventListener("visibilitychange",scheduleHero);reducedMotion.addEventListener("change",()=>{scheduleHero();redrawGlobe()});
+sizeGlobes();placeGlobe();
+
+const series=SERIES, riseFirst=series.years[0], historicalEnd=series.meta.historical_end;
+const riseLast=series.years[series.mean.findIndex(v=>v>=targetWarming)];  // the year the average reaches +2°C
+const riseLines=[...series.models.map(m=>m.change),series.mean].map(values=>values.slice(0,riseLast-riseFirst+1).map((v,k)=>[riseFirst+k,v]));
+const riseWindows=CLIMATE.meta.models.map(m=>m.window);
+const riseW=520,riseH=320,riseM={top:16,right:14,bottom:26,left:38};
+const riseX=d3.scaleLinear([riseFirst,2100],[riseM.left,riseW-riseM.right]);
+const riseY=d3.scaleLinear([-.5,Math.ceil(d3.max(riseLines.flat(),d=>d[1]))],[riseH-riseM.bottom,riseM.top]);
+const riseSvg=d3.select("#riseChart").attr("viewBox",`0 0 ${riseW} ${riseH}`);
+const riseXAxis=riseSvg.append("g").attr("class","axis").attr("transform",`translate(0,${riseH-riseM.bottom})`);
+const riseYAxis=riseSvg.append("g").attr("class","axis").attr("transform",`translate(${riseM.left},0)`);
+// The baseline: 0° on the chart is the 1850–1900 average, shaded and labelled so the reader sees what "+2°C" is measured from.
+const riseBase=riseSvg.append("g").attr("class","rise-base");
+riseBase.append("rect").attr("x",riseX(1850)).attr("width",riseX(1900)-riseX(1850)).attr("y",riseM.top).attr("height",riseH-riseM.bottom-riseM.top);
+riseBase.append("line").attr("x1",riseM.left).attr("x2",riseW-riseM.right).attr("y1",riseY(0)).attr("y2",riseY(0));
+riseBase.append("text").attr("x",riseX(1875)).attr("y",riseY(1.45)).attr("text-anchor","middle").text("1850–1900");
+riseBase.append("text").attr("x",riseX(1875)).attr("y",riseY(1.45)).attr("dy","1.3em").attr("text-anchor","middle").text("average = 0°");
+const riseToday=riseSvg.append("g").attr("class","rise-today");
+riseToday.append("line").attr("x1",riseX(historicalEnd)).attr("x2",riseX(historicalEnd)).attr("y1",riseM.top).attr("y2",riseH-riseM.bottom);
+riseToday.append("text").attr("x",riseX(historicalEnd)-6).attr("y",riseM.top+10).attr("text-anchor","end").text("Historical");
+riseToday.append("text").attr("x",riseX(historicalEnd)+6).attr("y",riseM.top+10).text("SSP2-4.5");
+const riseTarget=riseSvg.append("g").attr("class","rise-target");
+riseTarget.append("line").attr("x1",riseM.left).attr("x2",riseW-riseM.right).attr("y1",riseY(targetWarming)).attr("y2",riseY(targetWarming));
+const riseTargetLabel=riseTarget.append("text").attr("x",riseW-riseM.right).attr("y",riseY(targetWarming)-6).attr("text-anchor","end");
+// When each model reaches +2°C: one tick per model at the middle of its first 20 years at +2°C,
+// on a strip just above the year axis, where no line runs after 2015.
+const risePeriods=riseSvg.append("g").attr("class","rise-periods");
+const risePeriodsY=riseH-riseM.bottom, risePeriodsFrom=d3.min(riseWindows,w=>w[0]), risePeriodsTo=d3.max(riseWindows,w=>w[1]);
+risePeriods.append("rect").attr("x",riseX(risePeriodsFrom)).attr("width",riseX(risePeriodsTo)-riseX(risePeriodsFrom))
+  .attr("y",risePeriodsY-12).attr("height",12).attr("rx",2);
+risePeriods.selectAll("line").data(riseWindows).join("line").attr("x1",w=>riseX((w[0]+w[1])/2)).attr("x2",w=>riseX((w[0]+w[1])/2)).attr("y1",risePeriodsY-12).attr("y2",risePeriodsY);
+const risePeriodsLabel=risePeriods.append("text").attr("x",riseX((risePeriodsFrom+risePeriodsTo)/2)).attr("y",risePeriodsY-17).attr("text-anchor","middle");
+const risePath=d3.line().x(d=>riseX(d[0])).y(d=>riseY(d[1]));
+const riseModelPaths=riseSvg.append("g").attr("class","rise-models").selectAll("path").data(riseLines.slice(0,-1)).join("path");
+// The average line uses the globe's colors: blue at 0°, red at +2°C (by height, so each year has its own color).
+const riseGradient=riseSvg.append("defs").append("linearGradient").attr("id","riseHeat").attr("gradientUnits","userSpaceOnUse")
+  .attr("x1",0).attr("x2",0).attr("y1",riseY(0)).attr("y2",riseY(targetWarming));
+riseGradient.selectAll("stop").data(d3.range(0,1.01,.1)).join("stop").attr("offset",t=>t).attr("stop-color",t=>heroColor(t));
+const riseMeanPath=riseSvg.append("path").attr("class","rise-mean").attr("stroke","url(#riseHeat)");
+const riseDot=riseSvg.append("circle").attr("class","rise-dot").attr("r",4.5);
+// Axis labels follow the °C / °F switch.
+function drawRiseAxes(){
+  riseXAxis.call(d3.axisBottom(riseX).tickValues([1850,1900,1950,2000,2050,2100]).tickFormat(d3.format("d")).tickSize(4));
+  riseYAxis.call(d3.axisLeft(riseY).tickValues(d3.range(0,riseY.domain()[1]+.1,1)).tickFormat(v=>(v>0?"+":"")+ +temp(v).toFixed(1)+"°").tickSize(4));
+  riseTargetLabel.text(fmt(targetWarming));
+  risePeriodsLabel.text(fmt(targetWarming)+" reached");
 }
+// The chart draws itself once #rise is on screen, over riseDuration. Progress p runs from 0 to 1:
+// the first 4% holds at 1850, the lines draw until 70%, the models' +2°C periods appear at 72–82%,
+// and the question at 84–92%. With reduced motion the finished chart is shown at once.
+const riseDuration=6000;
+let riseP=0,riseStart=null,riseTimer=0,riseAsked=0;
+function drawRise(p){
+  const k=clamp((p-.04)/.66,0,1),n=Math.max(1,Math.round(k*(riseLast-riseFirst))+1),year=riseFirst+n-1;
+  riseModelPaths.attr("d",d=>risePath(d.slice(0,n)));
+  const mean=riseLines[riseLines.length-1].slice(0,n);
+  riseMeanPath.attr("d",risePath(mean));
+  riseDot.attr("cx",riseX(year)).attr("cy",riseY(mean[n-1][1])).attr("fill",heroColor(clamp(mean[n-1][1]/targetWarming,0,1)));
+  riseToday.style("opacity",year>=historicalEnd?1:0);
+  risePeriods.style("opacity",clamp((p-.72)/.1,0,1));
+  const question=clamp((p-.84)/.08,0,1);
+  riseAsked=Math.max(riseAsked,question);  // once shown, the question stays (also during a replay)
+  $("riseQuestion").style.opacity=riseAsked;
+  level=mean[n-1][1];
+  $("warming").textContent=fmt(Math.abs(level)<.05?0:level);
+  $("era").textContent=year===riseLast?`The 11-model average reaches ${fmt(targetWarming)} in ${year}`:`${year} · ${year<=historicalEnd?"historical run":"SSP2-4.5 projection"}`;
+  if(!heroRequest)redrawGlobe();
+}
+function animateRise(now){
+  if(riseStart===null)riseStart=now;
+  riseP=Math.min(1,(now-riseStart)/riseDuration);
+  drawRise(riseP);
+  riseTimer=riseP<1?requestAnimationFrame(animateRise):0;
+  $("riseReplay").style.visibility=riseP<1?"hidden":"";  // its space is kept, so nothing shifts
+}
+function playRise(){
+  cancelAnimationFrame(riseTimer);riseStart=null;
+  if(reducedMotion.matches){riseP=1;drawRise(1);$("riseReplay").style.visibility="";return}
+  $("riseReplay").style.visibility="hidden";
+  riseTimer=requestAnimationFrame(animateRise);
+}
+$("riseReplay").onclick=playRise;
+drawRiseAxes();drawRise(0);
 const fieldImages=new WeakMap();
 function flatProjection(w,h){
   return d3.geoEquirectangular().scale(w/(2*Math.PI)).translate([w/2,h/2]);
@@ -353,7 +549,6 @@ function setReveal(value){
     }
     if($("calendar").hidden){
       $("calendar").hidden=false;
-      document.querySelector('nav a[href="#calendar"]').hidden=false;
       exploreInit();
     }
     const wrong=d3.maxIndex(paint,(v,i)=>Math.abs(v-fields.annual[i]));
@@ -514,6 +709,6 @@ function syncExplore(){
   document.querySelectorAll(".estep").forEach(s=>{const r=s.getBoundingClientRect();if(r.bottom<0||r.top>innerHeight)return;const d=Math.abs((r.top+r.bottom)/2-mid);if(d<dist){dist=d;best=s}});
   if(best&&!best.classList.contains("is-active")){if(best.dataset.home!==undefined)writeExploreSteps();showExplore(best.dataset.region,best.dataset.home!==undefined)}
 }
-function onScroll(){scrollOpening();syncExplore()}
+function onScroll(){syncExplore()}
 window.addEventListener("scroll",onScroll,{passive:true});window.addEventListener("resize",onScroll);
-scrollOpening();scheduleHero();drawWorld();
+scheduleHero();drawWorld();
