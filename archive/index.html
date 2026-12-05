@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Seasons Are Shifting — a CMIP6 temperature story</title>
+  <meta name="description" content="A scroll-guided globe comparing projected seasonal warming across regions.">
+  <script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+  <script src="https://cdn.jsdelivr.net/npm/topojson-client@3"></script>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <nav class="tab-list" role="tablist" aria-label="Project sections">
+    <button id="visual-tab" class="tab-button" type="button" role="tab" aria-selected="true" aria-controls="visual-panel">Visualization</button>
+    <button id="writeup-tab" class="tab-button" type="button" role="tab" aria-selected="false" aria-controls="writeup-panel" tabindex="-1">Write-up</button>
+  </nav>
+  <section id="visual-panel" class="tab-panel" role="tabpanel" aria-labelledby="visual-tab" tabindex="0">
+  <section class="hero">
+    <div class="kicker">A guided look at seasonal warming</div>
+    <h1>Is the whole world warming equally?</h1>
+    <p class="dek">How might warming change the feel of winter, spring, summer, and fall? Follow the globe across four regions and compare each future season with its historical climate.</p>
+  </section>
+
+  <main class="story-layout">
+    <div class="story-copy">
+      <section class="step is-active" data-region="western_na">
+        <div class="number">01 / A SEASONAL BASELINE</div>
+        <h2>Every region has its own temperature calendar.</h2>
+        <p>Each region has its own temperature calendar. In this example, the globe centers on western North America; the chart compares projected warming across winter, spring, summer, and autumn.</p>
+      </section>
+      <section class="step" data-region="south_asia">
+        <div class="number">02 / COMPARE THE SEASONS</div>
+        <h2>South Asia has a different seasonal pattern.</h2>
+        <p>Summer has the lowest median warming; the peak shifts from spring to winter between pathways.</p>
+      </section>
+      <section class="step" data-region="sahel">
+        <div class="number">03 / THE SAME PATHWAY, ANOTHER PLACE</div>
+        <h2>Spring warming stands out in the Sahel.</h2>
+        <p>Spring has the highest median warming in both pathways in this four-model sample, though the model ranges overlap.</p>
+      </section>
+      <section class="step" data-region="central_europe">
+        <div class="number">04 / THE SUMMER GAP</div>
+        <h2>The pathway gap is largest in summer.</h2>
+        <p>In Central Europe, median summer warming is about 3.1°C under SSP2-4.5 and 6.2°C under SSP5-8.5.</p>
+      </section>
+    </div>
+
+    <aside class="visual-sticky" aria-label="Interactive globe and seasonal temperature-change chart">
+      <div class="visual-shell">
+        <div class="visual-heading">
+          <h3>How much warmer by season?</h3>
+          <span id="region-name" class="region-label">Western North America</span>
+        </div>
+        <div class="visual-grid">
+          <div class="globe-wrap">
+            <svg id="globe" viewBox="0 0 360 360" role="img" aria-label="Rotating globe highlighting the selected region"></svg>
+          </div>
+          <div class="chart-wrap">
+            <svg id="chart" viewBox="0 0 420 320" role="img" aria-label="Seasonal temperature change from historical baseline under two future scenarios"></svg>
+            <div class="legend">
+              <span><i style="background:#287d9b"></i>SSP2-4.5</span>
+              <span><i style="background:#cb7046"></i>SSP5-8.5</span>
+              <span><i style="background:#65767b;height:1px"></i>No change</span>
+            </div>
+          </div>
+        </div>
+        <p id="chart-caption" class="chart-caption">Future minus historical seasonal mean · °C</p>
+        <p class="data-footnote">Historical: 1985–2014 · Future: 2071–2100. Seasons group monthly means as DJF winter, MAM spring, JJA summer, and SON autumn. Bands show spread across selected model families, not a probability interval.</p>
+      </div>
+    </aside>
+  </main>
+
+  <section class="takeaway">
+    <div class="eyebrow">The question to carry forward</div>
+    <h2>When does a warmer world feel most different?</h2>
+    <p>Seasonal change can be obscured by an annual average. Comparing warming across seasons and regions makes it easier to see when the calendar shifts most, and how much the answer depends on the emissions pathway.</p>
+  </section>
+  <p class="source-note">Data: CMIP6 monthly near-surface air temperature (tas), averaged over land within broad starter regions. These results compare long-term seasonal averages from four climate models; they are not forecasts for a specific place.</p>
+  </section>
+  <section id="writeup-panel" class="tab-panel writeup-panel" role="tabpanel" aria-labelledby="writeup-tab" tabindex="0" hidden>
+    <h1>Write up</h1>
+    <div id="writeup-content" class="writeup-content">
+      <ol>
+        <li><p>So far, we have explored the CMIP6 climate data and created static visualizations to brainstorm different ideas. We decided to focus on how seasonal temperatures change across different locations and years. On our website, we have implemented an interactive globe alongside a line graph comparing temperature changes across the four seasons. As we scroll through the website, the globe automatically shifts between different regions and the graph updates to show how seasonal warming varies at that location. The globe is an important part of our narrative because we plan to make it rotatable, allowing users to select different locations and explore how seasonal warming varies by region.</p></li>
+        <li><p>The most challenging part of our project is integrating the interactive transitions and animations that connect our narrative seasonal elements with the globe’s locations and time of year. This is because our team aims to design background special effects that guide the user through each season, but that requires strong artistic creativity to ensure that it is easy to engage and navigate. If users switch between different environments around the world quickly, our interface and effects both need to be responsive, without noticeable delays. The navigation bars and text annotations should be easily accessible, with tooltips and descriptive features that offer users additional information, such as the areas’ temperature and changes over time.</p></li>
+      </ol>
+    </div>
+  </section>
+  <script src="globe-story.js"></script>
+</body>
+</html>
