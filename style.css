@@ -164,11 +164,14 @@
 /* Opening: the question alone fills the first screen; the globe moves to the chart section below */
 .hero{height:auto;min-height:0}
 .hero-inner{position:relative;height:calc(100svh - 65px);min-height:480px;grid-template-columns:1fr;align-content:center}
-.hero-copy h1{font-size:clamp(46px,6.4vw,104px);line-height:.95}
+/* Grows smoothly from the phone size (68px at 720px wide) up to 104px, with no jump at the breakpoint */
+.hero-copy h1{font-size:clamp(68px,4.6vw + 35px,104px);line-height:.95}
 
 /* Earth is warming: one screen; the chart draws itself and the globe reddens (app.js, playRise) */
 .rise{background:var(--night);color:var(--paper)}
 header{position:relative;z-index:2}.rise-chart{position:relative;z-index:1}
+/* The unfolding globe (fixed layer, z-index 0) passes behind the heading and controls */
+#studio .wrap>h2,#studio .lead,#studio .tools{position:relative;z-index:1}
 .globe-layer{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
 .walker{position:fixed;left:0;top:0;z-index:1;width:36px;height:90px;margin:-90px 0 0 -18px;transform-origin:50% 100%;fill:#03070b;filter:drop-shadow(0 0 1.2px #cfe6ffb0) drop-shadow(0 0 6px #8cbef055);pointer-events:none}
 .rise-stage{position:relative;min-height:100svh;max-width:1460px;margin:auto;padding:5vh 6vw;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:4vw;align-items:center}
@@ -200,7 +203,7 @@ header{position:relative;z-index:2}.rise-chart{position:relative;z-index:1}
 .rise .planet canvas{width:min(100%,58svh)}
 .rise .planet figcaption{line-height:1.7}
 #era{color:#8fa3ab}
-.rise-question{width:min(480px,100%);margin:16px auto 0;padding:14px 20px;border:1px solid #ff967a66;border-radius:12px;background:#101c29ee;font:clamp(18px,1.8vw,24px)/1.3 var(--serif);text-align:center;opacity:0;pointer-events:none;transition:opacity .3s}
+.rise-question{position:relative;z-index:1;width:min(480px,100%);margin:16px auto 0;padding:14px 20px;border:1px solid #ff967a66;border-radius:12px;background:#101c29ee;font:clamp(18px,1.8vw,24px)/1.3 var(--serif);text-align:center;opacity:0;pointer-events:none;transition:opacity .3s}
 .rise-question em{color:var(--coral)}
 @media(max-width:720px){
   .hero-inner{height:calc(100svh - 65px);padding:3vh 6vw 8vh}
@@ -216,3 +219,24 @@ header{position:relative;z-index:2}.rise-chart{position:relative;z-index:1}
 }
 @media(prefers-reduced-motion:reduce){.rise-today,.rise-periods,.rise-question{transition:none}}
 .nowrap{white-space:nowrap}
+
+/* Controls wait for the globe to unfold into the map, then fade in one after another */
+#studio #brushTools,#studio .legend,#studio #altPaint{transition:opacity .45s ease,transform .45s ease,visibility 0s}
+#studio #brushTools{transition-delay:.05s}#studio .legend{transition-delay:.2s}#studio #altPaint{transition-delay:.3s}
+#studio.folded #brushTools,#studio.folded .legend,#studio.folded #altPaint{opacity:0;transform:translateY(8px);visibility:hidden;transition:opacity .2s,transform .2s,visibility 0s .2s}
+/* Keep the intro text close to the painting tools and the map */
+#studio .lead{margin-bottom:34px}#studio #brushTools{margin-top:34px}
+/* Wide screens: the tools fit on one row (about 960px), so the tall "Your mean" card rises into the empty space
+   beside the intro text and the buttons sit right under the text */
+@media(min-width:1120px){#studio #meanCard{margin-top:-64px}}
+/* Wide screens: the hero title takes three lines ("When Earth warms 2°C," on the first) */
+@media(min-width:1300px){.hero-copy h1 .br-narrow{display:none}}
+/* 721-1119px: the tools don't fit on one row, so the brush switch sits on top, region menu and Undo/Reset
+   below it, and the mean card (at its normal width) to the right of both rows */
+@media(min-width:721px) and (max-width:1119px){
+  #studio #brushTools{display:grid;grid-template-columns:auto auto 1fr;grid-template-areas:"switch switch card" "region history card";align-items:center;row-gap:10px}
+  #brushTools>.switch{grid-area:switch;justify-self:start}
+  #brushTools>#regionMenu{grid-area:region}
+  #brushTools>.history{grid-area:history}
+  #brushTools>#meanCard{grid-area:card;justify-self:end;margin:0}
+}

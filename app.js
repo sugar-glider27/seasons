@@ -144,7 +144,38 @@ function drawHero(){
 const layer=document.createElement("canvas"),layerCtx=layer.getContext("2d");
 layer.className="globe-layer";layer.setAttribute("aria-hidden","true");document.body.append(layer);
 const walkers=[...document.querySelectorAll(".walker")];
-let globeFrame=0,globeLayer=null,risePlayed=false;  // globeLayer: the layer's current geometry while it is showing
+let mapLanded=false,globeFrame=0,globeLayer=null,globeMorph=null,risePlayed=false;
+const worldCanvas=$("worldmap"),worldFrame=worldCanvas.parentElement,studio=$("studio"),studioTitle=studio.querySelector("h2");
+function pagePos(el){let left=0,top=0;for(let n=el;n;n=n.offsetParent){left+=n.offsetLeft;top+=n.offsetTop}return {left,top}}
+// The unfold: between the chart and the painting map, the globe flattens into the map. Its projection blends
+// the orthographic globe and the flat (equirectangular) map, as screen positions, while it moves and turns
+// to face longitude 0. e=0 is the globe beside the chart, e=1 the painting map.
+function drawMorph(){
+  const m=globeMorph,d=layer.width/innerWidth,e=m.e,c=layerCtx;
+  const lon=((angle%360)+540)%360-180,rot=[-lon*(1-e),-17*(1-e)];
+  const raw=(l,p)=>[(1-e)*m.r*Math.cos(p)*Math.sin(l)+e*m.s*l,(1-e)*m.r*Math.sin(p)+e*m.s*p];
+  const proj=d3.geoProjection((l,p)=>{const q=raw(l,p);return [q[0]*d,q[1]*d]}).scale(1)
+    .translate([m.cx*d,m.cy*d]).rotate(rot).precision(.4);
+  // The blend folds the back of the globe over the front until e*s outweighs (1-e)*r; clip the far side
+  // until then, and after it the map no longer overlaps itself, so only the antimeridian cut is needed.
+  const fold=m.r/(m.r+m.s);proj.clipAngle(e<fold?90+80*e/fold:null);
+  const path=d3.geoPath(proj,c),u=d*Math.min(1,.6+e);
+  c.clearRect(0,0,layer.width,layer.height);
+  c.globalAlpha=1-clamp((e-.9)/.1,0,1);  // the real map fades in under it at the very end
+  const from=d3.rgb(heroColor(clamp(level/targetWarming,0,1))),to=color(startingWarming);
+  // The outline morphs from the globe's disk to the map's rectangle; d3's clipped Sphere outline breaks up
+  // mid-morph, so draw the shape directly and clip the lines to it.
+  const ow=((1-e)*2*m.r+e*2*Math.PI*m.s)*d,oh=((1-e)*2*m.r+e*Math.PI*m.s)*d;
+  c.save();c.beginPath();c.roundRect(m.cx*d-ow/2,m.cy*d-oh/2,ow,oh,Math.min(ow,oh)/2*(1-e*e));
+  c.fillStyle=d3.interpolateRgb(from,to)(e);c.fill();c.clip();
+  c.beginPath();path(graticule);c.strokeStyle=`rgba(53,84,104,${.4*(1-e)**2})`;c.lineWidth=.8*u;c.stroke();
+  c.beginPath();path(land);c.strokeStyle=d3.interpolateRgb("#253c48","#394b4c80")(e);c.lineWidth=(1.5-.6*e)*u;c.stroke();
+  c.restore();
+  // At the start, the full globe (dots, shading, ring) fades out on top, so the handoff from the globe
+  // beside the chart doesn't jump.
+  if(e<.25){c.globalAlpha=1-e/.25;paintGlobe(c,m.cx*d,m.cy*d,m.r*d,{ring:1,glow:0,tint:1,line:1})}
+  c.globalAlpha=1;
+}  // globeLayer: the layer's current geometry while it is showing
 function globeRest(){  // where the globe sits beside the chart; offsets are not affected by scrolling effects
   let left=0,top=0;
   for(let el=hero;el;el=el.offsetParent){left+=el.offsetLeft;top+=el.offsetTop}
@@ -173,9 +204,31 @@ function placeGlobe(){
   const size=d0+(h.size-d0)*e,left=x0+(h.left-x0)*e,top=y0+(rest-y0)*e;
   const R=size*.455,cx=left+size/2,cy=top+size/2;
   const showing=t<1;
-  layer.hidden=!showing;hero.style.visibility=showing?"hidden":"";
-  if(showing){globeLayer={cx,cy,r:R,scale:size/h.size,ring:clamp((t-.55)/.4,0,1)};drawLayer()}
-  else if(globeLayer){globeLayer=null;drawHero()}
+  // The unfold starts when the reader scrolls on past the chart section, and ends when the painting map
+  // is fully on screen; both ends move with the page, so the handoffs are seamless.
+  const w=pagePos(worldCanvas),W=worldCanvas.offsetWidth,H=worldCanvas.offsetHeight;
+  // Starts once the paint section comes up; the position settles on the map before the shape does.
+  // It lands when the map's bottom is on screen or the section heading reaches the top, whichever comes
+  // first, so on tall maps the reader doesn't have to scroll past the intro text to get the buttons.
+  const u0=Math.max(arrive+1,rise.offsetTop+rise.offsetHeight-vh*.6);
+  const u1=Math.max(u0+vh*.3,Math.min(w.top+H-vh*.92,pagePos(studioTitle).top-24));
+  // Once the map has landed it stays flat while the reader scrolls up to the text above it; it folds back
+  // only over the first 40% of the way, i.e. when the reader is heading back to the chart.
+  const end=mapLanded?u0+(u1-u0)*.4:u1;
+  const ut=clamp((scrollY-u0)/(end-u0),0,1),ue=ut*ut*(3-2*ut),uw=ut*(2-ut),unfolding=!showing&&ut>0&&ut<1;
+  layer.hidden=!(showing||unfolding);hero.style.visibility=showing||ut>0?"hidden":"";
+  worldFrame.style.opacity=ut>=1?"":clamp((ue-.9)/.1,0,1);  // hidden until the unfolding globe lands on it
+  // The painting controls appear once the map has landed and stay while the reader scrolls around it;
+  // they hide again only when the reader goes all the way back to the globe beside the chart.
+  if(ut>=1)mapLanded=true;else if(ut===0)mapLanded=false;
+  studio.classList.toggle("folded",!mapLanded);
+  if(showing){globeMorph=null;globeLayer={cx,cy,r:R,scale:size/h.size,ring:clamp((t-.55)/.4,0,1)};drawLayer()}
+  else{
+    if(globeLayer){globeLayer=null;drawHero()}
+    globeMorph=unfolding?{e:ue,r:R,s:W/(2*Math.PI),
+      cx:(h.left+h.size/2)*(1-uw)+(w.left+W/2)*uw,cy:(rest+h.size/2)*(1-uw)+(w.top-scrollY+H/2)*uw}:null;
+    if(globeMorph)drawMorph();
+  }
   // The chart plays once the globe has arrived beside it (after this script has run, hence the microtask).
   if(!showing&&!risePlayed){risePlayed=true;queueMicrotask(playRise)}
   scheduleHero();
@@ -183,7 +236,8 @@ function placeGlobe(){
   const fade=clamp(1-t*3,0,1),spots=walkerSpots(vw,vh,phone,x0+d0/2,y0+d0/2,d0*.455);
   walkers.forEach((el,k)=>{
     const a=spots[k];
-    el.style.opacity=fade;el.toggleAttribute("hidden",fade===0);
+    el.style.opacity=fade;el.toggleAttribute("hidden",fade===0||a===null);
+    if(a===null)return;
     el.style.transform=`translate(${cx+R*Math.sin(a)}px,${cy-R*Math.cos(a)}px) rotate(${a}rad)`;
   });
 }
@@ -213,7 +267,14 @@ function walkerSpots(vw,vh,phone,cx,cy,R){
   };
   // One near the top of the globe (far north), one further down its side (closer to the tropics),
   // on whichever side has room.
-  const a0=pick(phone?-.15:-.2),a1=pick(a0+.6,a=>Math.abs(a-a0)>=.35&&Math.abs(a)>Math.abs(a0)+.15);
+  // On mid-size windows the text pushes the first person far right and the room left is narrow, so the
+  // spacing rules relax step by step; the second person is hidden only if there's no room at all.
+  const a0=pick(phone?-.15:-.2);
+  let a1=null;
+  for(const [gap,lower] of [[.35,.15],[.25,0],[.18,0]]){
+    const ok=a=>Math.abs(a-a0)>=gap&&Math.abs(a)>Math.abs(a0)+lower;
+    const a=pick(a0+.6,ok);if(ok(a)&&clear(a)){a1=a;break}
+  }
   spotsKey=key;spotsCache=[a0,a1];
   return spotsCache;
 }
@@ -223,16 +284,16 @@ window.addEventListener("resize",()=>{sizeGlobes();queueGlobe()});
 document.fonts.ready.then(()=>{spotsKey="";queueGlobe()});
 
 // The globe turns slowly while it is on screen (not with reduced motion); its colour comes from the chart.
-const redrawGlobe=()=>globeLayer?drawLayer():drawHero();
+const redrawGlobe=()=>globeLayer?drawLayer():globeMorph?drawMorph():drawHero();
 function animateHero(now){
   heroRequest=0;
-  if(!(heroInView||globeLayer)||document.hidden||reducedMotion.matches){lastHero=null;return}
+  if(!(heroInView||globeLayer||globeMorph)||document.hidden||reducedMotion.matches){lastHero=null;return}
   if(lastHero===null)lastHero=now;
   if(now-lastHero>=40){angle+=Math.min(now-lastHero,100)*.0025;redrawGlobe();lastHero=now}
   heroRequest=requestAnimationFrame(animateHero);
 }
 function scheduleHero(){
-  const on=(heroInView||globeLayer)&&!document.hidden&&!reducedMotion.matches;
+  const on=(heroInView||globeLayer||globeMorph)&&!document.hidden&&!reducedMotion.matches;
   if(!on){cancelAnimationFrame(heroRequest);heroRequest=0;lastHero=null;return}
   if(!heroRequest)heroRequest=requestAnimationFrame(animateHero);
 }

@@ -25,7 +25,7 @@
             <div class="hero-inner">
                 <div class="hero-copy">
                     <p class="eyebrow">A climate story</p>
-                    <h1>When Earth <br>warms <em>2°C</em>, <br>does every place <br>warm the same?</h1>
+                    <h1>When Earth <br class="br-narrow">warms <em>2°C</em>, <br>does every place <br>warm the same?</h1>
                     <p>We live on the same planet. Do we experience the same warming?</p>
                     <a class="primary" href="#rise">Scroll to learn more <span>↓</span></a>
                 </div>
@@ -55,18 +55,17 @@
             </div>
         </section>
 
-
         <!-- Paint -->
         <section class="paper chapter" id="studio">
             <div class="wrap">
-                <h2><em>Your Earth.</em><br>Your prediction.</h2>
-                <p class="lead">Take a guess. Paint areas warmer or cooler to bring the global average to +2°C, then reveal the model.</p>
+                <h2><em class="nowrap">Your Earth.</em> <span class="nowrap">Your prediction.</span></h2>
+                <p class="lead">Give it a try. How much will each place warm?<br>The map starts at +1.5°C of warming everywhere. Add more warming where you think it will be stronger and less where it will be weaker, until the world averages +2°C. Then compare your guess with the average of 11 climate models.</p>
 
                 <!-- Painting tools (hidden after the reveal) -->
                 <div class="tools" id="brushTools">
                     <div class="switch" role="group" aria-label="Brush">
-                        <button id="warmer" class="warm" aria-pressed="true"><span class="swatch" aria-hidden="true">+</span>Warmer</button>
-                        <button id="cooler" class="cool" aria-pressed="false"><span class="swatch" aria-hidden="true">−</span>Cooler</button>
+                        <button id="warmer" class="warm" aria-pressed="true"><span class="swatch" aria-hidden="true">+</span>More warming</button>
+                        <button id="cooler" class="cool" aria-pressed="false"><span class="swatch" aria-hidden="true">−</span>Less warming</button>
                     </div>
 
                     <div id="regionMenu">
