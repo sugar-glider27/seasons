@@ -150,7 +150,70 @@ function pagePos(el){let left=0,top=0;for(let n=el;n;n=n.offsetParent){left+=n.o
 // The unfold: between the chart and the painting map, the globe flattens into the map. Its projection blends
 // the orthographic globe and the flat (equirectangular) map, as screen positions, while it moves and turns
 // to face longitude 0. e=0 is the globe beside the chart, e=1 the painting map.
+// Second unfold style, on trial: open the page with ?unfold=gores. The globe first moves to the map's place
+// and grows to the map's height, then splits into 12 gores (30° slices, like a globe-maker's print) that peel
+// open into lens shapes, and the lenses widen until they fill the flat map.
+const goreMode=new URLSearchParams(location.search).get("unfold")==="gores";
+const goreCentres=d3.range(12).map(k=>-165+30*k);
+// Each gore's share of the coastlines, worked out once: runs of points within the gore's 30° band, stored as
+// [longitude from the gore's centre, latitude] in radians, so a frame only maps points (no clipping).
+let goreLand=null;
+function buildGoreLand(){
+  const rad=Math.PI/180,rings=land.type==="MultiPolygon"?land.coordinates.flat():land.coordinates;
+  goreLand=goreCentres.map(lc=>{
+    const runs=[];
+    for(const ring of rings){
+      let run=null,prev=null;
+      for(const [lon,lat] of ring){
+        const l=((lon-lc+540)%360)-180;
+        if(Math.abs(l)<=15.6&&!(prev!==null&&Math.abs(l-prev)>90)){if(!run){run=[];runs.push(run)}run.push([l*rad,lat*rad])}
+        else run=null;
+        prev=l;
+      }
+    }
+    return runs.filter(r=>r.length>1);
+  });
+}
+function drawGores(){
+  if(!goreLand)buildGoreLand();
+  const m=globeMorph,d=layer.width/innerWidth,c=layerCtx,{g,f,view}=m,rad=Math.PI/180,h=15*rad;
+  const from=d3.rgb(heroColor(clamp(level/targetWarming,0,1))),fill=d3.interpolateRgb(from,color(startingWarming))(m.e);
+  const coast=d3.interpolateRgb("#253c48","#394b4c80")(m.e),grid=`rgba(53,84,104,${.35*(1-f)})`;
+  c.clearRect(0,0,layer.width,layer.height);
+  // No fade-out: flat gores match the map exactly, and the real map fades in on top of them, so the paper
+  // background never shows through between the two.
+  // Painter's order: gores on the far side of the globe first, so the near side covers them.
+  const order=goreCentres.map((lc,k)=>k).sort((a,b)=>Math.cos((goreCentres[a]-view)*rad)-Math.cos((goreCentres[b]-view)*rad));
+  for(const k of order){
+    const lc=goreCentres[k],delta=(lc-view)*rad,front=Math.cos(delta)>-.2;
+    const pt=(l,p)=>{  // gore-local longitude l, latitude p (radians) -> canvas px
+      const cp=Math.cos(p),ox=m.r*cp*Math.sin(l+delta),oy=-m.r*Math.sin(p);
+      const gx=m.s*(lc*rad+l*(cp*(1-f)+f)),gy=-m.s*p;
+      return [(m.cx+(1-g)*ox+g*gx)*d,(m.cy+(1-g)*oy+g*gy)*d];
+    };
+    const line=pts=>{pts.forEach(([l,p],i)=>{const [x,y]=pt(l,p);i?c.lineTo(x,y):c.moveTo(x,y)})};
+    c.save();c.beginPath();
+    for(let i=0;i<=36;i++){const [x,y]=pt(h,(i/36-.5)*Math.PI);i?c.lineTo(x,y):c.moveTo(x,y)}
+    for(let i=36;i>=0;i--){const [x,y]=pt(-h,(i/36-.5)*Math.PI);c.lineTo(x,y)}
+    c.closePath();c.fillStyle=fill;c.fill();
+    c.strokeStyle=`rgba(37,60,72,${.35*(1-f)})`;c.lineWidth=d;c.stroke();
+    // While the globe is still mostly closed, the far side is hidden anyway; skip its detail.
+    if(front||g>.15){
+      c.clip();
+      c.beginPath();
+      for(const lat of [-60,-30,0,30,60]){const pts=[];for(let i=0;i<=6;i++)pts.push([(i/6*2-1)*h,lat*rad]);line(pts)}
+      {const pts=[];for(let i=0;i<=36;i++)pts.push([0,(i/36-.5)*Math.PI]);line(pts)}
+      c.strokeStyle=grid;c.lineWidth=.8*d;c.stroke();
+      c.beginPath();for(const run of goreLand[k])line(run);
+      c.strokeStyle=coast;c.lineWidth=(1.4-.5*m.e)*d;c.stroke();
+    }
+    c.restore();
+  }
+  // The dotted, shaded globe from beside the chart fades out over the first part of the move.
+  if(m.overlay>0){c.globalAlpha=m.overlay;paintGlobe(c,m.cx*d,m.cy*d,m.r*d,{ring:1,glow:0,tint:1,line:1});c.globalAlpha=1}
+}
 function drawMorph(){
+  if(globeMorph.gores)return drawGores();
   const m=globeMorph,d=layer.width/innerWidth,e=m.e,c=layerCtx;
   const lon=((angle%360)+540)%360-180,rot=[-lon*(1-e),-17*(1-e)];
   const raw=(l,p)=>[(1-e)*m.r*Math.cos(p)*Math.sin(l)+e*m.s*l,(1-e)*m.r*Math.sin(p)+e*m.s*p];
@@ -210,14 +273,14 @@ function placeGlobe(){
   // Starts once the paint section comes up; the position settles on the map before the shape does.
   // It lands when the map's bottom is on screen or the section heading reaches the top, whichever comes
   // first, so on tall maps the reader doesn't have to scroll past the intro text to get the buttons.
-  const u0=Math.max(arrive+1,rise.offsetTop+rise.offsetHeight-vh*.6);
+  const u0=Math.max(arrive+1,rise.offsetTop+rise.offsetHeight-vh*(goreMode?.95:.6));  // gores need a longer run
   const u1=Math.max(u0+vh*.3,Math.min(w.top+H-vh*.92,pagePos(studioTitle).top-24));
   // Once the map has landed it stays flat while the reader scrolls up to the text above it; it folds back
   // only over the first 40% of the way, i.e. when the reader is heading back to the chart.
   const end=mapLanded?u0+(u1-u0)*.4:u1;
   const ut=clamp((scrollY-u0)/(end-u0),0,1),ue=ut*ut*(3-2*ut),uw=ut*(2-ut),unfolding=!showing&&ut>0&&ut<1;
   layer.hidden=!(showing||unfolding);hero.style.visibility=showing||ut>0?"hidden":"";
-  worldFrame.style.opacity=ut>=1?"":clamp((ue-.9)/.1,0,1);  // hidden until the unfolding globe lands on it
+  worldFrame.style.opacity=ut>=1?"":goreMode?clamp((ut-.94)/.05,0,1):clamp((ue-.9)/.1,0,1);  // hidden until the unfolding globe lands on it
   // The painting controls appear once the map has landed and stay while the reader scrolls around it;
   // they hide again only when the reader goes all the way back to the globe beside the chart.
   if(ut>=1)mapLanded=true;else if(ut===0)mapLanded=false;
@@ -225,8 +288,18 @@ function placeGlobe(){
   if(showing){globeMorph=null;globeLayer={cx,cy,r:R,scale:size/h.size,ring:clamp((t-.55)/.4,0,1)};drawLayer()}
   else{
     if(globeLayer){globeLayer=null;drawHero()}
-    globeMorph=unfolding?{e:ue,r:R,s:W/(2*Math.PI),
-      cx:(h.left+h.size/2)*(1-uw)+(w.left+W/2)*uw,cy:(rest+h.size/2)*(1-uw)+(w.top-scrollY+H/2)*uw}:null;
+    const mx=w.left+W/2,my=w.top-scrollY+H/2,gx=h.left+h.size/2,gy=rest+h.size/2;
+    if(unfolding&&goreMode){
+      // Overlapping stages, so the motion never stops between them: move to the map's centre and grow to its
+      // height (0-50%), peel into gores (30-80%), flatten the gores into the map (60-100%).
+      const sm=x=>x*x*(3-2*x),a=sm(clamp(ut/.5,0,1)),lon=((angle%360)+540)%360-180;
+      globeMorph={gores:true,e:ut,g:sm(clamp((ut-.3)/.5,0,1)),f:sm(clamp((ut-.6)/.4,0,1)),view:lon*(1-a),
+        overlay:1-clamp(ut/.15,0,1),r:R*(1-a)+H/2*a,s:W/(2*Math.PI)};
+      // Head for the map's centre, but stay fully on screen while the map is still below; the last stretch
+      // (as the gores flatten) slides it into the map's exact place.
+      const m=globeMorph,ty=Math.min(my,vh-m.r-12)*(1-m.f)+my*m.f;
+      m.cx=gx*(1-a)+mx*a;m.cy=gy*(1-a)+ty*a;
+    }else globeMorph=unfolding?{e:ue,r:R,s:W/(2*Math.PI),cx:gx*(1-uw)+mx*uw,cy:gy*(1-uw)+my*uw}:null;
     if(globeMorph)drawMorph();
   }
   // The chart plays once the globe has arrived beside it (after this script has run, hence the microtask).
@@ -350,7 +423,7 @@ function drawRiseAxes(){
 // The chart draws itself once #rise is on screen, over riseDuration. Progress p runs from 0 to 1:
 // the first 4% holds at 1850, the lines draw until 70%, the models' +2°C periods appear at 72–82%,
 // and the question at 84–92%. With reduced motion the finished chart is shown at once.
-const riseDuration=6000;
+const riseDuration=4000;
 let riseP=0,riseStart=null,riseTimer=0,riseAsked=0;
 function drawRise(p){
   const k=clamp((p-.04)/.66,0,1),n=Math.max(1,Math.round(k*(riseLast-riseFirst))+1),year=riseFirst+n-1;

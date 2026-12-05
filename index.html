@@ -5,6 +5,9 @@
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="theme-color" content="#111c2a">
     <title>When Earth warms 2°C, does every place warm the same?</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600&display=swap">
     <link rel="stylesheet" href="style.css">
     <script defer src="vendor/d3.min.js"></script>
     <script defer src="data/coast.js"></script>
@@ -15,7 +18,7 @@
 
 <body>
     <header>
-        <a href="#start" class="brand"><i aria-hidden="true">◉</i> Two Degrees</a>
+        <a href="#start" class="brand"><i aria-hidden="true">◉</i> Beyond the Average</a>
         <button id="unitToggle" class="unit-toggle" aria-label="Switch to Fahrenheit" aria-pressed="false"> °C <i></i> °F </button>
     </header>
 
@@ -245,6 +248,12 @@
                     <p>The result matches the Copernicus Interactive Climate Atlas, which uses the same warming-level method, with a pattern correlation of 0.995. Explore the Earth averages each region over its outlined area, land or ocean only, using the models’ own land fractions; coastlines are from Natural Earth. The opening illustrates warming levels without assigning a future year to +2°C, since models reach it at different times.</p>
                     <p><a href="https://console.cloud.google.com/marketplace/details/noaa-public/cmip6">CMIP6 on Google Cloud</a> · <a href="https://www.ipcc.ch/report/ar6/wg1/chapter/chapter-7/">IPCC climate feedbacks</a> · Natural Earth geography</p>
                 </details>
+                <div class="credits">
+                    <p><span class="label">Made by</span>Marta Krylova, Megan Yu, Catherine He, Nghi Nguyen</p>
+                    <p><span class="label">Course</span>DSC 106 · UC San Diego · Fall 2026</p>
+                    <p><span class="label">Code</span><a href="https://github.com/sugar-glider27/seasons">GitHub repository</a></p>
+                    <p><span class="label">Data</span><a href="https://console.cloud.google.com/marketplace/details/noaa-public/cmip6">CMIP6 climate models (Google Cloud)</a> · <a href="https://www.naturalearthdata.com/">Natural Earth</a> coastlines · checked against the <a href="https://atlas.climate.copernicus.eu/">Copernicus Interactive Climate Atlas</a></p>
+                </div>
                 <a href="#start">Back to the globe ↑</a>
             </div>
         </footer>
