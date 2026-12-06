@@ -671,7 +671,7 @@ function showScore(you,flat){
 }
 function setReveal(value){
   revealed=value;ring.hidden=true;setMenu(false);
-  for(const id of ["brushTools","altPaint","regionMenu"])$(id).hidden=value;
+  for(const id of ["brushTools","altPaint","regionMenu","brushHint"])$(id).hidden=value;
   for(const id of ["compareTools","results","cut"])$(id).hidden=!value;
   if(value){
     // Score the painted pattern at the same +2°C mean as the uniform guess.
@@ -845,4 +845,45 @@ function syncExplore(){
 }
 function onScroll(){syncExplore()}
 window.addEventListener("scroll",onScroll,{passive:true});window.addEventListener("resize",onScroll);
+// Brush size: Spot is the normal brush; Band paints the whole 30° latitude band you tap, Land / ocean paints all
+// land or all ocean. Hovering previews the area (hoverRegion), and each tap is one undo step via paintRegion.
+let brushMode="spot";
+const scopeEl=$("scope"),brushHint=$("brushHint"),worldFrameEl=world.parentElement;
+const brushHints={spot:"Drag to paint around the cursor.",band:"Tap the map to paint the whole latitude band you tap.",lo:"Tap land to paint all land, or the sea to paint all ocean."};
+function sayBrush(region,done){
+  if(!region){brushHint.textContent=brushHints[brushMode];return}
+  brushHint.textContent=(done?"Painted ":"Tap to paint ")+region.name+" · "+Math.round(region.share*100)+"% of Earth · "+fmt(brush*regionStep,1);
+}
+function setBrushMode(m){
+  brushMode=m;worldFrameEl.dataset.scope=m;
+  scopeEl.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.mode===m));
+  hoverRegion=null;drawWorld();sayBrush();
+}
+scopeEl.querySelectorAll("button").forEach(b=>b.onclick=()=>setBrushMode(b.dataset.mode));
+const regionBrush=()=>brushMode!=="spot"&&!revealed;
+function regionAt(e){
+  const [x,y]=position(e,world),i=cell(x*360-180,90-y*180);
+  if(brushMode==="band")return paintRegions.slice(0,5).find(r=>r.weight[i]===1)||paintRegions[2];
+  return WORLD.fraction[i]>=.5?paintRegions[5]:paintRegions[6];
+}
+{
+  const down=world.onpointerdown,move=world.onpointermove,leave=world.onpointerleave;
+  world.onpointerdown=e=>{
+    if(!regionBrush())return down(e);
+    const region=regionAt(e);paintRegion(region);hoverRegion=region;drawWorld();sayBrush(region,true);
+    if(e.pointerType==="touch")setTimeout(()=>{hoverRegion=null;drawWorld()},700);
+  };
+  world.onpointermove=e=>{
+    if(!regionBrush())return move(e);
+    ring.hidden=true;
+    const region=regionAt(e);
+    if(region!==hoverRegion){hoverRegion=region;drawWorld()}
+    if(e.pointerType!=="touch")sayBrush(region);
+  };
+  world.onpointerleave=e=>{if(regionBrush()){hoverRegion=null;drawWorld();sayBrush()}if(leave)leave(e)};
+}
+// The thumbnails' painted area follows the warming/cooling choice.
+for(const id of ["warmer","cooler"])$(id).addEventListener("click",()=>{studio.classList.toggle("cooling",brush<0);sayBrush()});
+for(const id of ["undo","reset"])$(id).addEventListener("click",()=>sayBrush());
+setBrushMode("spot");
 scheduleHero();drawWorld();
