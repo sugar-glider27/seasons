@@ -60,18 +60,14 @@ body:not([data-layout=current]):not(:has(#results:not([hidden]))) .world-frame{m
 .world-frame[data-scope=band] #worldmap,.world-frame[data-scope=lo] #worldmap{cursor:pointer}
 
 
-/* ---------- Swipe row: slim mean, one row of region buttons right under the map ---------- */
+/* ---------- Swipe row: one row of region buttons right under the map ---------- */
 [data-layout=swipe] .paint-row{display:flex;flex-direction:column}
 [data-layout=swipe] .paint-head{display:contents}
 [data-layout=swipe] .regionPaint{order:2;margin:10px 0 0}
 [data-layout=swipe] .legend{order:3}
 [data-layout=swipe] #regionChips{flex-wrap:nowrap;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px}
 [data-layout=swipe] #regionChips button{flex:none;scroll-snap-align:start}
-[data-layout=swipe] .mean-card{display:flex;align-items:center;gap:12px;padding:6px 12px;min-width:0}
-[data-layout=swipe] .mean-row span,
-[data-layout=swipe] .mean-target{display:none}
-[data-layout=swipe] .mean-you b{font-size:22px}
-[data-layout=swipe] .mean-track{flex:1;min-width:60px;margin:0}
+/* The mean card is the full card, as in the Current layout */
 
 
 /* ---------- Sticky map: toolbar and map stay pinned while the buttons scroll ---------- */
