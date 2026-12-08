@@ -796,7 +796,9 @@ const chartX=d3.scaleBand().domain(d3.range(4)).range([chartM.left,chartW-chartM
 const chart=d3.select("#seasonChart").attr("viewBox",`0 0 ${chartW} ${chartH}`);
 chart.append("line").attr("class","baseline").attr("x1",chartM.left).attr("x2",chartW-chartM.right).attr("y1",chartY(0)).attr("y2",chartY(0));
 const barGroups=chart.selectAll("g.season").data(d3.range(4)).join("g").attr("class","season");
-barGroups.append("rect").attr("x",k=>chartX(k)).attr("width",chartX.bandwidth()).attr("y",chartY(0)).attr("height",0).attr("rx",4);
+// An invisible full-height column, so hovering anywhere above a short bar still picks that season.
+barGroups.append("rect").attr("class","hit").attr("x",k=>chartX(k)).attr("width",chartX.bandwidth()).attr("y",chartM.top).attr("height",chartH-chartM.top-chartM.bottom+36);
+barGroups.append("rect").attr("class","bar").attr("x",k=>chartX(k)).attr("width",chartX.bandwidth()).attr("y",chartY(0)).attr("height",0).attr("rx",4);
 barGroups.append("text").attr("class","value").attr("x",k=>chartX(k)+chartX.bandwidth()/2);
 barGroups.append("text").attr("class","month").attr("x",k=>chartX(k)+chartX.bandwidth()/2).attr("y",chartH-chartM.bottom+18).text(k=>months[k]);
 barGroups.append("text").attr("class","abbr").attr("x",k=>chartX(k)+chartX.bandwidth()/2).attr("y",chartH-chartM.bottom+22).text(k=>seasons[k]);
@@ -815,7 +817,7 @@ function drawSeasonChart(){
   const r=exploreRegions[exploreRegion],values=r.seasons,top=d3.maxIndex(values);
   const t=chart.transition().duration(reducedMotion.matches?0:600).ease(d3.easeCubicOut);
   barGroups.data(values).classed("top",(v,k)=>k===top);
-  barGroups.select("rect").transition(t).attr("y",v=>chartY(v)).attr("height",v=>chartY(0)-chartY(v)).attr("fill",v=>palette(v));
+  barGroups.select("rect.bar").transition(t).attr("y",v=>chartY(v)).attr("height",v=>chartY(0)-chartY(v)).attr("fill",v=>palette(v));
   barGroups.select(".value").text(v=>fmt(v).replace("°"+tempUnit,"")).attr("y",chartY(0)-12).transition(t).attr("fill",v=>v>4.2?"#fff4ee":"#2a1a14");
   // Keep the two line labels apart when the region's annual mean is close to Earth's.
   let yr=chartY(r.annual),ye=chartY(earthAnnual);

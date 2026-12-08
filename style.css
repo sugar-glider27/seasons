@@ -263,3 +263,7 @@ h1 em,h2 em,.rise-question em,.lead em{font-style:normal}
 @media(max-width:720px){.scope button{font-size:13px;padding:5px 9px 5px 5px;gap:6px}.scope button[aria-pressed=true]{padding:4.5px 8.5px 4.5px 4.5px}.scope .thumb{width:26px;height:16px}}.legend .legend-cool{display:inline-flex;align-items:center;gap:6px;align-self:flex-start}.legend .legend-cool i{width:12px;height:9px;background:#77aabc}
 .skip{border:0;background:none;padding:8px 4px;color:#5d6b70;text-decoration:underline;text-underline-offset:4px}.skip:hover:not(:disabled){color:var(--ink)}
 .skipNote{margin:22px 0 14px;padding:16px 20px;background:#fffdf8;border:1px solid #e2dccf;border-radius:10px;max-width:980px;font-size:16px;line-height:1.5}
+/* Season chart: hovering a season fades the other three. */
+#seasonChart .hit{fill:transparent}
+#seasonChart .season{transition:opacity .2s}
+#seasonChart:has(.season:hover) .season:not(:hover){opacity:.25}
