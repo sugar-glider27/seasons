@@ -63,7 +63,7 @@
             <div class="wrap">
                 <h2><em class="nowrap">Your Earth.</em> <span class="nowrap">Your prediction.</span></h2>
                 <p class="lead">A global average of +2°C doesn't mean every place warms equally. Give it a try. Where do you think warming will be strongest?<br>
-                The map starts at +1.5°C everywhere. Paint areas warmer or cooler until the global average reaches +2°C, then compare your prediction with 11 climate models.</p>
+                The map starts at +1.5°C everywhere. Add more warming where you expect bigger changes and less where you expect smaller ones, until the global average reaches +2°C. Then compare your prediction with the average prediction of 11 climate models.</p>
                 <!-- Painting tools (hidden after the reveal) -->
                 <div class="tools" id="brushTools">
                     <div class="switch" role="group" aria-label="Brush">
@@ -111,10 +111,8 @@
                 <div class="compare-head" id="compareTools" hidden>
                     <div class="side-box left">
                         <span class="side-tag">← Left</span>
-                        <div class="side-switch" role="group" aria-label="Left side of the map">
-                            <button id="leftMine" aria-pressed="true">My prediction</button>
-                            <button id="leftUniform" aria-pressed="false">Same +2°C everywhere</button>
-                        </div>
+                        <b id="leftLabel">My prediction</b>
+                        <small id="leftNote">Your painted map at +2°C</small>
                     </div>
 
                     <div class="side-box right">
@@ -148,12 +146,14 @@
                         <span>6</span>
                         <span>8+ °C</span>
                     </div>
+                    <span class="legend-cool"><i></i>Below 0: cooling</span>
                 </div>
 
                 <!-- The reveal button (hidden after the reveal) -->
                 <div id="altPaint">
                     <div class="tools">
                         <button class="primary" id="reveal">Reveal the projection →</button>
+                        <button type="button" class="skip" id="skip">Skip and see the models</button>
                     </div>
                 </div>
                 <!-- Results (shown after the reveal) -->
@@ -161,6 +161,7 @@
                     <input type="range" min="0" max="100" value="50" id="swipe" aria-label="Comparison divider" hidden>
                     <p class="pinHint">Tap anywhere on the map to check another spot.</p>
 
+                    <p class="skipNote" id="skipNote" hidden>You skipped the prediction. The left side shows the same +2°C everywhere, the right side the average of 11 climate models. Drag the divider to compare.</p>
                     <div id="scoreCard" role="status">
                         <p id="verdict"></p>
                         <p class="scoreBig"><b id="numYou"></b><span>of Earth matched the model<small>within 0.5°C</small></span></p>
@@ -183,7 +184,7 @@
 
                     </div>
 
-                    <button id="edit"><svg aria-hidden="true" viewBox="0 0 16 16"><path d="M6 3.5 2.5 7 6 10.5M3 7h6.5a4 4 0 0 1 0 8H7"/></svg>Edit my prediction</button>
+                    <button id="edit"><svg aria-hidden="true" viewBox="0 0 16 16"><path d="M6 3.5 2.5 7 6 10.5M3 7h6.5a4 4 0 0 1 0 8H7"/></svg><span id="editLabel">Edit my prediction</span></button>
                 </div>
             </div>
         </section>
@@ -194,7 +195,7 @@
             <div class="wrap">
                 <p class="eyebrow">Four seasons, one place</p>
                 <h2>Explore <em>the Earth.</em></h2>
-                <p class="lead">You gave each place one color for the whole year. Would you paint January like July? Scroll to visit places that break the average.</p>
+                <p class="lead" id="exploreLead">You gave each place one color for the whole year. Would you paint January like July? Scroll to visit places that break the average.</p>
 
                 <div class="explore">
                     <!-- Scroll steps (headlines and notes are filled in by app.js) -->

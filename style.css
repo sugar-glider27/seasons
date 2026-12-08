@@ -118,13 +118,9 @@
 .side-box{display:flex;flex-direction:column;gap:6px;padding:10px 12px;background:#fffdf8;border:1px solid #e2dccf;border-radius:10px}
 .side-box.right{align-items:flex-end;text-align:right;justify-content:center}
 .side-tag{font:650 10px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:#8a928e}
-.side-box.right b{font-size:14px}
-.side-box.right small{font-size:12px;color:#6d7672}
-.side-switch{display:inline-flex;padding:3px;gap:3px;background:#ece7dc;border-radius:999px}
-.side-switch button{border:0;border-radius:999px;padding:6px 12px;font-size:13px;font-weight:600;color:#4b5a5f;background:transparent}
-.side-switch button[aria-pressed=true]{background:#182b35;color:#fff}
-.side-switch button:hover:not([aria-pressed=true]){background:#f6f2ea}
-@media(max-width:560px){.side-switch button{padding:6px 9px;font-size:12px}.side-box{padding:8px 9px}}
+.side-box b{font-size:14px}
+.side-box small{font-size:12px;color:#6d7672}
+@media(max-width:560px){.side-box{padding:8px 9px}}
 
 /* Mean card: your global mean against the +2°C target */
 .mean-card{margin-left:auto;min-width:250px;padding:12px 16px 12px;background:#fffdf8;border:1px solid #e2dccf;border-radius:10px;box-shadow:0 1px 3px #182b350d;transition:border-color .25s,box-shadow .25s}
@@ -265,4 +261,6 @@ h1 em,h2 em,.rise-question em,.lead em{font-style:normal}
 #studio.cooling .scope .paint{fill:#3f7f9c}
 .brush-hint{margin:8px 0 0;font-size:13px;color:#5d6b70;min-height:1.5em}
 .world-frame[data-scope=band] #worldmap,.world-frame[data-scope=lo] #worldmap{cursor:pointer}
-@media(max-width:720px){.scope button{font-size:13px;padding:5px 9px 5px 5px;gap:6px}.scope button[aria-pressed=true]{padding:4.5px 8.5px 4.5px 4.5px}.scope .thumb{width:26px;height:16px}}
+@media(max-width:720px){.scope button{font-size:13px;padding:5px 9px 5px 5px;gap:6px}.scope button[aria-pressed=true]{padding:4.5px 8.5px 4.5px 4.5px}.scope .thumb{width:26px;height:16px}}.legend .legend-cool{display:inline-flex;align-items:center;gap:6px;align-self:flex-start}.legend .legend-cool i{width:12px;height:9px;background:#77aabc}
+.skip{border:0;background:none;padding:8px 4px;color:#5d6b70;text-decoration:underline;text-underline-offset:4px}.skip:hover:not(:disabled){color:var(--ink)}
+.skipNote{margin:22px 0 14px;padding:16px 20px;background:#fffdf8;border:1px solid #e2dccf;border-radius:10px;max-width:980px;font-size:16px;line-height:1.5}

@@ -65,7 +65,7 @@ $("unitToggle").onclick=()=>{
   $("unitToggle").setAttribute("aria-label",tempUnit==="C"?"Switch to Fahrenheit":"Switch to Celsius"); 
   convertStaticTemps(); drawLegend(); 
   $("actualMean").textContent=fmt(modelMean,2); $("globalMean").textContent=fmt(targetWarming,2); drawRiseAxes(); drawRise(riseP); styleRing(); updateRegionStep(); drawWorld(); if(picked&&revealed)showPin(); 
-  if(revealed){ showScore(Math.round(accuracy(paint)),Math.round(accuracy(uniform))); } 
+  if(revealed&&!skipped){ showScore(Math.round(accuracy(paint)),Math.round(accuracy(uniform))); } 
   if(exploreReady){ showExplore(exploreRegion,exploreHome); writeExploreSteps(); } 
 };
 function coordinates(i){return Math.abs(latAt(i))+"°"+(latAt(i)>=0?"N":"S")+", "+Math.abs(lonAt(i))+"°"+(lonAt(i)>=0?"E":"W")}
@@ -80,6 +80,8 @@ const meanScale=3;  // the mean bar runs from 0 to +3°C
 document.querySelector(".mean-goal").style.left=targetWarming/meanScale*100+"%";
 const startingWarming = 1.5;
 const uniform = new Float64Array(size).fill(targetWarming);
+// skipped: the reader revealed the models without painting a prediction.
+let skipped=false;
 let paint=new Float64Array(size).fill(startingWarming), brush=1, revealed=false, fraction=.5, drawGesture=null, history=[];
 let pin=[-117.24,32.88], picked=false;
 const graticule=d3.geoGraticule().step([30,30])();
@@ -627,11 +629,11 @@ function accuracy(values){return 100*d3.sum(values,(v,i)=>Math.abs(v-fields.annu
 
 function showPin() {
   const i = cell(...pin);
-  const userValue = paint[i];
+  const userValue = skipped ? uniform[i] : paint[i];  // after a skip the left side is the flat +2°C map
   const modelValue = fields.annual[i];
   const diff = modelValue - userValue;
   $("pinPlace").textContent = coordinates(i);
-  $("pinValues").textContent = "You " + fmt(userValue) + " · Model " + fmt(modelValue);
+  $("pinValues").textContent = (skipped ? "Flat " : "You ") + fmt(userValue) + " · Model " + fmt(modelValue);
   if (Math.abs(diff) < 0.05) {$("pinDiff").textContent = "Spot on"; $("pinDiff").dataset.dir = "even";
   } else {
     $("pinDiff").textContent = "Model is " + fmt(Math.abs(diff)) + (diff > 0 ? " warmer" : " cooler");
@@ -651,42 +653,59 @@ function placePinTip(){
 }
 window.addEventListener("resize",placePinTip);
 const bandNames=["Antarctic & Southern Ocean","Southern mid-latitudes","Southern tropics","Northern tropics","Northern mid-latitudes","Arctic & far north"];
-// Summarise the painting by 30° band: where it matched best, and where the model differed most.
+// Summarise the painting by 30° band: where the reader most underestimated and most overestimated warming.
 function bandReport(){
-  const match=new Float64Array(6),mine=new Float64Array(6),model=new Float64Array(6),total=new Float64Array(6);
+  const mine=new Float64Array(6),model=new Float64Array(6),total=new Float64Array(6);
   for(let i=0;i<size;i++){
     const b=Math.floor((latAt(i)+90)/30),w=area[i];total[b]+=w;mine[b]+=paint[i]*w;model[b]+=fields.annual[i]*w;
-    if(Math.abs(paint[i]-fields.annual[i])<=.5)match[b]+=w;
   }
-  const bands=d3.range(6).map(b=>({b,share:match[b]/total[b],mine:mine[b]/total[b],model:model[b]/total[b]}));
-  return {best:d3.greatest(bands,d=>d.share),surprise:d3.greatest(bands,d=>Math.abs(d.model-d.mine))};
+  const bands=d3.range(6).map(b=>({b,mine:mine[b]/total[b],model:model[b]/total[b]}));
+  return {under:d3.greatest(bands,d=>d.model-d.mine),over:d3.greatest(bands,d=>d.mine-d.model)};
 }
 function showScore(you,flat){
-  const lead=you-flat,{best,surprise}=bandReport();
+  const lead=you-flat,{under,over}=bandReport();
   $("verdict").textContent=lead>=3?"You read the planet well.":lead>-3?"A fair start. Real warming is less even than it looks.":"Not quite! Compare your guess with the actual map.";
   $("numYou").textContent=you+"%";$("barYou").style.width=you+"%";
   $("flatMark").style.left=flat+"%";$("flatLabel").textContent="Same "+fmt(targetWarming)+" everywhere: "+flat+"%";
-  $("bestBand").textContent=bandNames[best.b]+" · "+Math.round(best.share*100)+"% matched";
-  $("surpriseBand").textContent=bandNames[surprise.b]+" · model "+fmt(surprise.model)+", you "+fmt(surprise.mine);
+  // The band where the models warm most above the reader's map, and the band most below it.
+  const say=(d,gap)=>gap>.05?bandNames[d.b]+" · model "+fmt(d.model)+", you "+fmt(d.mine):"Nowhere by much";
+  $("underestimatedBand").textContent=say(under,under.model-under.mine);
+  $("overestimatedBand").textContent=say(over,over.mine-over.model);
 }
-function setReveal(value){
-  revealed=value;ring.hidden=true;setMenu(false);
+function setReveal(value,skip=false){
+  revealed=value;skipped=value&&skip;ring.hidden=true;setMenu(false);
+  $("scoreCard").hidden=skipped;$("skipNote").hidden=!skipped;
+  $("editLabel").textContent=skipped?"Make my own prediction":"Edit my prediction";
+  // The Explore intro talks to the reader's own map, or to the models' map if they skipped.
+  if(value)$("exploreLead").textContent=(skipped?"The map you just saw gives each place one number for the whole year. Does January really look like July?":"You gave each place one color for the whole year. Would you paint January like July?")+" Scroll to visit places that break the average.";
   for(const id of ["brushTools","altPaint","regionMenu","brushHint"])$(id).hidden=value;
   for(const id of ["compareTools","results","cut"])$(id).hidden=!value;
   if(value){
     // Score the painted pattern at the same +2°C mean as the uniform guess.
-    const offset=targetWarming-avg(paint);
+    const offset=skipped?0:targetWarming-avg(paint);
     $("shiftNote").hidden=Math.abs(offset)<.005;
     if(!$("shiftNote").hidden){
-      saveBrush();paint=paint.map(v=>Math.max(0,v+offset));
-      $("shiftNote").textContent="Your map averaged "+fmt(targetWarming-offset,2)+", so we shifted it "+fmt(offset,2)+" to compare at "+fmt(targetWarming)+". Same pattern.";
+      // Shift the whole map so its mean is exactly +2°C, keeping every cell at 0 or above.
+      // Raising never clips, so offset is exact. Lowering can push cells below 0; clipping them
+      // raises the mean again, so search for the slightly larger drop that lands on +2°C.
+      const shifted=c=>paint.map(v=>Math.max(0,v+c));
+      let shift=offset;
+      if(offset<0&&d3.min(paint)+offset<0){
+        let lo=-d3.max(paint),hi=offset;  // mean(lo) = 0 < +2°C <= mean(hi)
+        for(let k=0;k<40;k++){const mid=(lo+hi)/2;if(avg(shifted(mid))<targetWarming)lo=mid;else hi=mid}
+        shift=hi;
+      }
+      saveBrush();paint=shifted(shift);
+      $("shiftNote").textContent="Your map averaged "+fmt(targetWarming-offset,2)+", so we shifted it "+fmt(shift,2)+" to compare at "+fmt(targetWarming)+". Same pattern"+(shift===offset?".":", with no place below 0.");
     }
     if($("calendar").hidden){
       $("calendar").hidden=false;
       exploreInit();
     }
-    const wrong=d3.maxIndex(paint,(v,i)=>Math.abs(v-fields.annual[i]));
+    const guess=skipped?uniform:paint;
+    const wrong=d3.maxIndex(guess,(v,i)=>Math.abs(v-fields.annual[i]));
     pin=[lonAt(wrong),latAt(wrong)];picked=true;showPin();
+    if(skipped){fraction=.5;setLeft("uniform");return}
     const paintedCell=d3.maxIndex(paint,v=>Math.abs(v-startingWarming));
     const paintedColumn=paintedCell%cols;
     fraction=clamp((paintedColumn+2)/cols,.5,.995);
@@ -695,10 +714,15 @@ function setReveal(value){
   }
   drawWorld();
 }
-$("reveal").onclick=()=>setReveal(true);$("edit").onclick=()=>setReveal(false);
+$("reveal").onclick=()=>setReveal(true);$("skip").onclick=()=>setReveal(true,true);$("edit").onclick=()=>setReveal(false);
 let leftMode="mine";
-function setLeft(mode){leftMode=mode;$("leftMine").setAttribute("aria-pressed",mode==="mine");$("leftUniform").setAttribute("aria-pressed",mode==="uniform");drawWorld()}
-$("leftMine").onclick=()=>setLeft("mine");$("leftUniform").onclick=()=>setLeft("uniform");
+// The left side shows the reader's painted map, or the flat +2°C map if they skipped.
+function setLeft(mode){
+  leftMode=mode;
+  $("leftLabel").textContent=mode==="mine"?"My prediction":"Same +2°C everywhere";
+  $("leftNote").textContent=mode==="mine"?"Your painted map at +2°C":"No prediction painted";
+  drawWorld();
+}
 $("swipe").oninput=()=>{fraction=Number($("swipe").value)/100;drawWorld()};
 $("worldmap").addEventListener("mousemove",e=>{ if(!revealed)return; const rect=$("worldmap").getBoundingClientRect(); const x=(e.clientX-rect.left)/rect.width; $("worldmap").style.cursor=Math.abs(x-fraction)*rect.width<12?"ew-resize":"crosshair"; });
 $("worldmap").addEventListener("mouseleave",()=>{$("worldmap").style.cursor="";});
@@ -806,7 +830,7 @@ const exploreStories={
     "In summer, extra heat goes into melting sea ice, which holds the surface near 0°C. In autumn and winter, the newly open water releases that stored heat into the air."],
   atlantic:r=>[`Far north, yet only ${times(r.annual/earthAnnual)} of Earth’s warming.`,
     "A weakening Atlantic overturning circulation carries less warm water north, leaving a “warming hole”. Models disagree here: 7 of our 11 barely warm this patch, while 4 warm it faster than average."],
-  pacific:r=>{const lo=d3.min(r.seasons),hi=d3.max(r.seasons);return [`Every season warms the same: ${fmt(lo)} to ${fmt(hi)}.`,
+  pacific:r=>{const lo=d3.min(r.seasons),hi=d3.max(r.seasons);return [`Every season warms by a similar amount: ${fmt(lo)} to ${fmt(hi)}.`,
     "This is the patch of ocean where scientists track El Niño. Near the equator, sunlight barely changes through the year and there is no snow or ice, so the extra heat arrives evenly in every season."]},
   sahara:r=>[`Already the hottest place, and it warms ${times(r.annual/earthAnnual)} as fast as Earth, most in summer.`,
     "Dry ground has no water to evaporate, so extra energy goes straight into heating the air. Summer, already the hottest season, warms the most."]
