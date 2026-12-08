@@ -46,8 +46,8 @@
                     <p class="rise-sub">How much warmer than <span class="nowrap">1850–1900?</span></p>
                     <svg id="riseChart" role="img" aria-label="Global average temperature change from 1850 to the year the 11 climate models average +2°C, one line per model and their average"></svg>
                     <p class="rise-key"><span><i class="model"></i>Each of 11 climate models</span><span><i class="mean"></i>Their average</span></p>
-                    <button type="button" class="rise-replay" id="riseReplay" style="visibility:hidden">↻ Replay</button>
-                    <p class="fine rise-note">0° is each model’s 1850–1900 average, before most human-caused warming. The coral ticks above the years mark when each model reaches +2°C: the middle of its first 20 years at +2°C, between 2015 and 2083. The models follow real-world emissions to 2014, then SSP2-4.5, a middle-of-the-road emissions path.</p>
+                    <button type="button" class="rise-replay" id="riseReplay" style="visibility:hidden" aria-label="Replay the global warming animation">
+                    <span aria-hidden="true">↻</span> Replay animation </button><p class="fine rise-note">0° is each model’s 1850–1900 average, before most human-caused warming. The coral ticks above the years mark when each model reaches +2°C: the middle of its first 20 years at +2°C, between 2015 and 2083. The models follow real-world emissions to 2014, then SSP2-4.5, a middle-of-the-road emissions path.</p>
                 </div>
 
                 <figure class="planet">
@@ -62,8 +62,8 @@
         <section class="paper chapter" id="studio">
             <div class="wrap">
                 <h2><em class="nowrap">Your Earth.</em> <span class="nowrap">Your prediction.</span></h2>
-                <p class="lead">Give it a try. How much will each place warm?<br>The map starts at +1.5°C of warming everywhere. Add more warming where you think it will be stronger and less where it will be weaker, until the world averages +2°C. Then compare your guess with the average of 11 climate models.</p>
-
+                <p class="lead">A global average of +2°C doesn't mean every place warms equally. Give it a try. Where do you think warming will be strongest?<br>
+                The map starts at +1.5°C everywhere. Paint areas warmer or cooler until the global average reaches +2°C, then compare your prediction with 11 climate models.</p>
                 <!-- Painting tools (hidden after the reveal) -->
                 <div class="tools" id="brushTools">
                     <div class="switch" role="group" aria-label="Brush">
@@ -169,10 +169,18 @@
                             <span id="flatMark"><em id="flatLabel"></em></span>
                         </div>
                         <p class="shiftNote" id="shiftNote" hidden></p>
+                        
                         <div class="scoreFacts">
-                            <p><span>Closest</span><b id="bestBand"></b></p>
-                            <p><span>Biggest surprise</span><b id="surpriseBand"></b></p>
+                        <p>
+                            <span>Where you underestimated warming</span>
+                            <b id="underestimatedBand"></b>
+                        </p>
+                        <p>
+                            <span>Where you overestimated warming</span>
+                            <b id="overestimatedBand"></b>
+                        </p>
                         </div>
+
                     </div>
 
                     <button id="edit"><svg aria-hidden="true" viewBox="0 0 16 16"><path d="M6 3.5 2.5 7 6 10.5M3 7h6.5a4 4 0 0 1 0 8H7"/></svg>Edit my prediction</button>
