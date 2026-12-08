@@ -65,6 +65,7 @@ $("unitToggle").onclick=()=>{
   $("unitToggle").setAttribute("aria-label",tempUnit==="C"?"Switch to Fahrenheit":"Switch to Celsius"); 
   convertStaticTemps(); drawLegend(); 
   $("actualMean").textContent=fmt(modelMean,2); $("globalMean").textContent=fmt(targetWarming,2); drawRiseAxes(); drawRise(riseP); styleRing(); updateRegionStep(); drawWorld(); if(picked&&revealed)showPin(); 
+  if(revealed)setLeft(leftMode);
   if(revealed&&!skipped){ showScore(Math.round(accuracy(paint)),Math.round(accuracy(uniform))); } 
   if(exploreReady){ showExplore(exploreRegion,exploreHome); writeExploreSteps(); } 
 };
@@ -719,8 +720,8 @@ let leftMode="mine";
 // The left side shows the reader's painted map, or the flat +2°C map if they skipped.
 function setLeft(mode){
   leftMode=mode;
-  $("leftLabel").textContent=mode==="mine"?"My prediction":"Same +2°C everywhere";
-  $("leftNote").textContent=mode==="mine"?"Your painted map at +2°C":"No prediction painted";
+  $("leftLabel").textContent=mode==="mine"?"My prediction":"Same "+fmt(targetWarming)+" everywhere";
+  $("leftNote").textContent=mode==="mine"?"Your painted map at "+fmt(targetWarming):"No prediction painted";
   drawWorld();
 }
 $("swipe").oninput=()=>{fraction=Number($("swipe").value)/100;drawWorld()};
