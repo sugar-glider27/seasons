@@ -260,8 +260,7 @@ h1 em,h2 em,.rise-question em,.lead em{font-style:normal}
 #studio.cooling .scope .paint{fill:#3f7f9c}
 .brush-hint{margin:8px 0 0;font-size:13px;color:#5d6b70;min-height:1.5em}
 .world-frame[data-scope=band] #worldmap,.world-frame[data-scope=lo] #worldmap{cursor:pointer}
-@media(max-width:720px){.scope button{font-size:13px;padding:5px 9px 5px 5px;gap:6px}.scope button[aria-pressed=true]{padding:4.5px 8.5px 4.5px 4.5px}.scope .thumb{width:26px;height:16px}}.legend .legend-cool{display:inline-flex;align-items:center;gap:6px;align-self:flex-start}.legend .legend-cool i{width:12px;height:9px;background:#77aabc}
-.skip{border:0;background:none;padding:8px 4px;color:#5d6b70;text-decoration:underline;text-underline-offset:4px}.skip:hover:not(:disabled){color:var(--ink)}
+@media(max-width:720px){.scope button{font-size:13px;padding:5px 9px 5px 5px;gap:6px}.scope button[aria-pressed=true]{padding:4.5px 8.5px 4.5px 4.5px}.scope .thumb{width:26px;height:16px}}.skip{border:0;background:none;padding:8px 4px;color:#5d6b70;text-decoration:underline;text-underline-offset:4px}.skip:hover:not(:disabled){color:var(--ink)}
 .skipNote{margin:22px 0 14px;padding:16px 20px;background:#fffdf8;border:1px solid #e2dccf;border-radius:10px;max-width:980px;font-size:16px;line-height:1.5}
 /* Season chart: hovering a season fades the other three. */
 #seasonChart .hit{fill:transparent}
@@ -335,3 +334,78 @@ input.country-select{width:100%;padding:12px 15px;margin-bottom:14px;border:1px 
 
 
 
+/* Country cards: hot days (more is worse) in hot red, resources to cope in a calm teal. */
+.country-metric:not(.exposure) .country-metric-head b{color:#8fd0c8}
+.country-metric:not(.exposure) .country-bar-fill{background:#8fd0c8}
+.country-metric.exposure .country-metric-head b{color:#ff7a5c}
+.country-metric.exposure .country-bar-fill{background:#ff7a5c}
+/* Country search: a dropdown arrow, and the current country marked in the list. */
+.country-search input.country-select{padding-right:40px;background:#f5f1e9 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5 6 6.5 11 1.5' fill='none' stroke='%23182b35' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 15px center/12px 8px;cursor:pointer}
+.country-search input.country-select:focus{cursor:text}
+.country-options{max-height:280px}
+.country-option.selected{font-weight:600}
+.country-option.selected::after{content:" ✓";color:#a8452c}
+/* Reflection: "How prepared are you?" A checklist on the left, a running score card on the right. */
+.reflect{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(260px,1fr);gap:28px;align-items:start;margin-top:34px}
+.reflect-list{border:0;margin:0;padding:0;display:grid;gap:10px}
+.reflect-list legend{padding:0;margin-bottom:12px;color:#6d7672}
+.reflect-item{position:relative;display:flex;align-items:center;gap:14px;padding:15px 18px;background:#fffdf8;border:1px solid #e2dccf;border-radius:10px;font:500 17px/1.35 var(--serif);color:var(--ink);cursor:pointer;transition:border-color .2s,background .2s,box-shadow .2s}
+.reflect-item:hover{border-color:#c9b9a4}
+.reflect-item input{position:absolute;opacity:0;width:1px;height:1px;margin:0}
+.reflect-check{flex:none;width:24px;height:24px;border:1.5px solid #b9b2a2;border-radius:50%;display:grid;place-items:center;transition:background .2s,border-color .2s}
+.reflect-check::after{content:"";width:6px;height:11px;border:solid #fff;border-width:0 2.2px 2.2px 0;transform:translateY(-1px) rotate(45deg) scale(0);transition:transform .2s}
+.reflect-item:has(input:checked){border-color:#c4573b;box-shadow:0 0 0 3px #c4573b1a}
+.reflect-item input:checked+.reflect-check{background:#c4573b;border-color:#c4573b}
+.reflect-item input:checked+.reflect-check::after{transform:translateY(-1px) rotate(45deg) scale(1)}
+.reflect-item:has(input:focus-visible){outline:3px solid #ce742b;outline-offset:3px}
+.reflect-card{position:sticky;top:90px;padding:22px 24px;background:#fffdf8;border:1px solid #e2dccf;border-radius:10px;box-shadow:0 1px 3px #182b350d}
+.reflect-card .label{margin:0;color:#6d7672}
+.reflect-score{display:flex;align-items:baseline;gap:8px;margin:4px 0 14px;font-family:var(--serif)}
+.reflect-score b{font-size:72px;font-weight:500;line-height:1;color:#b4553a;letter-spacing:-.03em}
+.reflect-score span{font-size:28px;color:#8a928e}
+.reflect-meter{display:grid;grid-template-columns:repeat(6,1fr);gap:5px;margin-bottom:16px}
+.reflect-meter i{height:8px;border-radius:99px;background:#ece7dc;transition:background .25s}
+.reflect-meter i.on{background:#c4573b}
+.reflect-message{margin:0 0 14px;font:500 18px/1.45 var(--serif);color:var(--ink);min-height:3em}
+.reflect-fine{margin:0;padding-top:12px;border-top:1px solid #ece7dc;font-size:12px;color:#6d7672}
+@media(max-width:860px){.reflect{grid-template-columns:1fr}.reflect-card{position:static}}
+@media(max-width:520px){.reflect-item{font-size:15px;padding:13px 14px;gap:12px}.reflect-score b{font-size:56px}}
+/* Legend: one ramp from blue (−2°C, cooling) through cream (0) to dark red (8+°C), the same stops as
+   the map palette. Labels sit exactly under the stops (app.js sets their left positions). */
+.ramp{position:relative;display:block;width:240px;padding-bottom:15px;margin-left:12px}
+.ramp i{display:block;width:100%;margin:0;background:linear-gradient(90deg,#77aabc,#f6e9cb,#f8b490,#ed805e,#ab414e,#592944)}
+.ramp span,.ramp span:nth-child(2),.ramp span:last-child{position:absolute;top:12px;transform:translateX(-50%);text-align:center;white-space:nowrap}
+.ramp span:last-child{transform:translateX(-25%)}
+.legend[data-unit=F] .ramp{width:280px}
+
+/* Right-side chapter navigation */
+.chapter-dot.is-upcoming{display:none}
+#chapterNav{position:fixed;right:28px;top:50%;transform:translateY(-50%);z-index:10;display:flex;flex-direction:column;align-items:flex-end;gap:46px}
+.chapter-dot{display:flex;align-items:center;justify-content:center;width:9px;height:9px;border-radius:50%;background:#9da9a6;opacity:.55;text-decoration:none;transition:width .25s ease,height .25s ease,border-radius .25s ease,background .25s ease,opacity .25s ease}
+.chapter-dot.active{width:15px;height:15px;background:var(--coral);opacity:1}
+.chapter-dot.is-upcoming{display:none}
+.chapter-dot:hover{width:max-content;height:54px;padding:0 18px;border-radius:5px;background:var(--coral);opacity:1;transition-delay:0s;outline:2px solid rgba(255,255,255,.65);outline-offset:-4px}
+.chapter-dot::after{content:attr(title);display:block;color:white;font-family:inherit;font-size:15px;font-weight:600;letter-spacing:1.2px;text-transform:uppercase;white-space:nowrap;opacity:0;transition:opacity .12s ease}
+.chapter-dot:hover::after{opacity:1;transition-delay:.25s}
+.chapter-dot:focus-visible{outline:2px solid var(--coral);outline-offset:5px}
+.chapter-dot{transition:width .25s ease,height .25s ease,padding .25s ease,border-radius .25s ease,background .25s ease,opacity .25s ease}
+@media(max-width:720px){#chapterNav{right:12px;gap:13px}.chapter-dot{width:8px;height:8px}.chapter-dot.active{width:13px;height:13px}.chapter-dot:hover{width:125px;height:32px}}
+
+/* long-form scrolling layout */
+#start,#rise,#studio,#calendar,#impact,#reflect{
+  min-height:170svh;
+  padding-top:15vh;
+  padding-bottom:15vh;
+}
+
+/* arrow down */
+.seasonal-next{transform:translateX(-20px);display:flex;justify-content:center;align-items:center;width:max-content;margin:4px auto 0;padding:12px 20px;color:inherit;text-decoration:none;font-size:36px;font-weight:700;cursor:pointer;transition:color .25s ease}
+.seasonal-next-final{transform:translateX(-20px);font-size:13px;font-weight:600;padding:16px 24px;margin-top:48px;border:1px solid currentColor;letter-spacing:1px;text-transform:uppercase}
+.seasonal-next:hover{color:var(--coral)}
+.seasonal-next-final{font-size:13px;padding:12px 20px;border:1px solid currentColor;letter-spacing:1px;text-transform:uppercase}
+.seasonal-next-final:hover{background:var(--coral);border-color:var(--coral);color:white}
+
+/* drag pointer after revealing the map */
+.world-frame{touch-action:none}
+.world-frame.is-dragging{cursor:grabbing}
+.world-frame.can-drag-pin{cursor:grab}

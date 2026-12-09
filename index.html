@@ -14,9 +14,28 @@
     <script defer src="data/warming.js"></script>
     <script defer src="data/series.js"></script>
     <script defer src="app.js"></script>
+    <script type="module">
+    import Lenis from "https://cdn.jsdelivr.net/npm/lenis@1.3.17/+esm";
+    const lenis = new Lenis({
+    autoRaf: true,
+    lerp: 0.1,
+    wheelMultiplier: 1.24,
+    touchMultiplier: 1.4
+    });
+    window.lenis = lenis;
+    </script>
 </head>
 
 <body>
+    <nav id="chapterNav" aria-label="Page sections">
+        <a href="#start" class="chapter-dot active" aria-label="Opening" title="Opening"></a>
+        <a href="#rise" class="chapter-dot" aria-label="Global warming" title="Global warming"></a>
+        <a href="#studio" class="chapter-dot is-upcoming" aria-label="Your prediction" title="Your prediction"></a>
+        <a href="#calendar" class="chapter-dot is-upcoming" aria-label="Seasonal differences" title="Seasonal differences"></a>
+        <a href="#impact" class="chapter-dot is-upcoming" aria-label="Human impact" title="Human impact"></a>
+        <a href="#reflect" class="chapter-dot is-upcoming" aria-label="Reflection" title="Reflection"></a>
+        <a href="#methods" class="chapter-dot is-upcoming" aria-label="Data and methods" title="Data and methods"></a>
+    </nav>
     <header>
         <a href="#start" class="brand"><i aria-hidden="true">◉</i> Beyond the Average</a>
         <button id="unitToggle" class="unit-toggle" aria-label="Switch to Fahrenheit" aria-pressed="false"> °C <i></i> °F </button>
@@ -140,13 +159,13 @@
                     <span>Temperature change</span>
                     <div class="ramp">
                         <i></i>
+                        <span>−2</span>
                         <span>0</span>
                         <span>2</span>
                         <span>4</span>
                         <span>6</span>
                         <span>8+ °C</span>
                     </div>
-                    <span class="legend-cool"><i></i>Below 0: cooling</span>
                 </div>
 
                 <!-- The reveal button (hidden after the reveal) -->
@@ -194,34 +213,39 @@
                 <div class="explore">
                     <!-- Scroll steps (headlines and notes are filled in by app.js) -->
                     <div class="explore-steps">
-                        <article class="estep" data-region="pacific">
+                        <article class="estep" data-region="pacific" id="note-pacific">
                             <p class="enum">01 / 04 · Equatorial Pacific</p>
                             <h3></h3>
                             <p class="note"></p>
+                            <a href="#note-sahara" class="seasonal-next" aria-label="Next note">🡇</a>
                         </article>
 
-                        <article class="estep" data-region="sahara">
+                        <article class="estep" data-region="sahara" id="note-sahara">
                             <p class="enum">02 / 04 · Sahara</p>
                             <h3></h3>
                             <p class="note"></p>
+                            <a href="#note-arctic" class="seasonal-next" aria-label="Next note">🡇</a>   
                         </article>
 
-                        <article class="estep" data-region="arctic">
+                        <article class="estep" data-region="arctic" id="note-arctic">
                             <p class="enum">03 / 04 · Arctic Ocean</p>
                             <h3></h3>
                             <p class="note"></p>
+                            <a href="#note-atlantic" class="seasonal-next" aria-label="Next note">🡇</a>
                         </article>
 
-                        <article class="estep" data-region="atlantic">
+                        <article class="estep" data-region="atlantic" id="note-atlantic">
                             <p class="enum">04 / 04 · Subpolar North Atlantic</p>
                             <h3></h3>
                             <p class="note"></p>
+                            <a href="#note-western_na" class="seasonal-next" aria-label="Next note">🡇</a>
                         </article>
 
-                        <article class="estep" data-region="western_na" data-home>
+                        <article class="estep" data-region="western_na" data-home id="note-western_na">
                             <p class="enum">Your place</p>
                             <h3></h3>
                             <p class="note"></p>
+                            <a href="#impact" class="seasonal-next seasonal-next-final">Learn more about human impact →</a>
                         </article>
                     </div>
 
@@ -253,10 +277,9 @@
         <!-- Human impact: the final chapter -->
         <section class="impact chapter" id="impact">
         <div class="wrap">
-            <p class="eyebrow">Beyond temperature</p>
             <h2>Same warming.<br><em>Different consequences.</em></h2>
             <p class="lead">A temperature increase doesn't tell the whole story. How people experience climate change also depends on their living conditions and ability to adapt.</p>
-            <p class="impact-instruction"><strong>Choose two countries</strong> to compare access to cooling, healthcare, safe water, and resources for climate adaptation!</p>
+            <p class="impact-instruction"><strong>Choose two countries</strong> to compare hot days and access to healthcare, safe water, and resources for climate adaptation!</p>
             <div class="impact-compare">
 
             <div class="impact-choice">
@@ -267,7 +290,6 @@
 </div>
 
                 <div class="impact-community" id="countryCardA">
-                <span class="label">CLIMATE ADAPTATION RESOURCES</span>
                 <h3 id="countryNameA">United States</h3>
                 <div class="country-stats" id="countryStatsA">
                     Loading country data...
@@ -283,7 +305,6 @@
 </div>
 
                 <div class="impact-community" id="countryCardB">
-                <span class="label">CLIMATE ADAPTATION RESOURCES</span>
                 <h3 id="countryNameB">Bangladesh</h3>
                 <div class="country-stats" id="countryStatsB">
                     Loading country data...
@@ -294,17 +315,19 @@
             </div>
 
             <p class="impact-caption">
-            Compare access to resources that can help people cope with climate hazards.
-            Indicators use the latest available data for each country and may come from
-            different years.
+            Compare how much heat each country already faces with the resources that help people cope
+            with it. Hot days are the 2015–2024 average across the whole country, so hot deserts and
+            mild cities count alike; the other indicators use the latest available data for each
+            country and may come from different years.
             </p>
-            <p class="impact-caption">Sources: <a href="https://www.iea.org/data-and-statistics/charts/share-of-households-equipped-with-air-conditioner-by-region-2015-2025" target="_blank" rel="noopener noreferrer">IEA (cooling)</a>, <a href="https://data.worldbank.org/" target="_blank" rel="noopener noreferrer">World Bank (healthcare and water)</a>, and <a href="https://gain.nd.edu/our-work/country-index/download-data/" target="_blank" rel="noopener noreferrer">ND-GAIN (adaptation readiness)</a>. Indicators use different years and do not represent predicted impacts at +2°C.</p>
+            <p class="impact-caption">Sources: <a href="https://climateknowledgeportal.worldbank.org/" target="_blank" rel="noopener noreferrer">World Bank Climate Change Knowledge Portal, ERA5 (hot days)</a>, <a href="https://data.worldbank.org/" target="_blank" rel="noopener noreferrer">World Bank (healthcare and water)</a>, and <a href="https://gain.nd.edu/our-work/country-index/download-data/" target="_blank" rel="noopener noreferrer">ND-GAIN (adaptation readiness)</a>. Indicators use different years and do not represent predicted impacts at +2°C.</p>
         </div>
         </section>
 
         <script>
+        // Fills a 100-person grid once a #peopleGrid element is added; skipped until then.
         const peopleGrid = document.getElementById("peopleGrid");
-        for (let i = 0; i < 100; i++) {
+        for (let i = 0; peopleGrid && i < 100; i++) {
             const person = document.createElement("span");
             person.className = "impact-person" + (i < 43 ? " vulnerable" : "");
             person.setAttribute("aria-hidden", "true");
@@ -312,8 +335,36 @@
         }
         </script>
 
+        <!-- Reflection: the reader checks which resources they have (scored by reflect.js) -->
+        <section class="paper chapter" id="reflect">
+            <div class="wrap">
+                <h2>How prepared are <em>you?</em></h2>
+                <p class="lead">The same +2°C feels very different depending on what you can do about it. Think about your everyday life, and select the statements that apply to you.</p>
+
+                <div class="reflect">
+                    <fieldset class="reflect-list">
+                        <legend class="label">Resources and choices you have</legend>
+                        <label class="reflect-item"><input type="checkbox"><span class="reflect-check" aria-hidden="true"></span><span>I have access to air conditioning.</span></label>
+                        <label class="reflect-item"><input type="checkbox"><span class="reflect-check" aria-hidden="true"></span><span>I can avoid working outdoors during extreme heat.</span></label>
+                        <label class="reflect-item"><input type="checkbox"><span class="reflect-check" aria-hidden="true"></span><span>I have reliable access to clean water.</span></label>
+                        <label class="reflect-item"><input type="checkbox"><span class="reflect-check" aria-hidden="true"></span><span>I can afford higher electricity bills.</span></label>
+                        <label class="reflect-item"><input type="checkbox"><span class="reflect-check" aria-hidden="true"></span><span>I have access to healthcare.</span></label>
+                        <label class="reflect-item"><input type="checkbox"><span class="reflect-check" aria-hidden="true"></span><span>I can control the temperature inside my home.</span></label>
+                    </fieldset>
+
+                    <div class="reflect-card" id="reflectCard" aria-live="polite">
+                        <p class="label">You have</p>
+                        <p class="reflect-score"><b id="reflectCount">0</b><span>/ 6</span></p>
+                        <div class="reflect-meter" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+                        <p class="reflect-message" id="reflectMessage">Select the statements that apply to you.</p>
+                        <p class="reflect-fine">A reflection exercise, not a scientific vulnerability assessment.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
         <!-- data and methods -->
-        <footer>
+        <footer id="methods">
             <div class="wrap">
                 <details>
                     <summary>Data & methods</summary>
@@ -332,5 +383,6 @@
         </footer>
     </main>
     <script src="impact.js"></script>
+    <script src="reflect.js"></script>
 </body>
 </html>
