@@ -57,14 +57,9 @@ function convertStaticTemps(){
 // The color scale is set in °C (ticks 0–8); in °F the same ticks are labelled with their converted values.
 function drawLegend(){
   const ticks=document.querySelectorAll(".ramp span");
-  // Ticks sit under the palette stops (−2 to 8°C, evenly spaced); the last one reads "8+ °C".
-  [-2,0,2,4,6,8].forEach((v,k)=>{
-    ticks[k].textContent=(v<0?"−":"")+Math.abs(+temp(v).toFixed(1))+(k===5?"+ °"+tempUnit:"");
-    ticks[k].style.left=k/5*100+"%";
-  });
+  [0,2,4,6,8].forEach((v,k)=>{ticks[k].textContent=+temp(v).toFixed(1)+(k===4?"+ °"+tempUnit:"")});
   document.querySelector(".legend").dataset.unit=tempUnit;
 }
-drawLegend();
 $("unitToggle").onclick=()=>{ 
   tempUnit=tempUnit==="C"?"F":"C"; 
   $("unitToggle").setAttribute("aria-pressed",tempUnit==="F"); 
@@ -84,9 +79,6 @@ $("actualMean").textContent=fmt(modelMean,2);
 const targetWarming = 2;
 $("globalMean").textContent=fmt(targetWarming,2);
 const meanScale=3;  // the mean bar runs from 0 to +3°C
-// Painting limits. Below 0 is cooling (drawn in blue), so readers can predict that a place will cool;
-// −2°C is where the color scale reaches full blue.
-const paintMin=-2,paintMax=12;
 document.querySelector(".mean-goal").style.left=targetWarming/meanScale*100+"%";
 const startingWarming = 1.5;
 const uniform = new Float64Array(size).fill(targetWarming);
@@ -539,7 +531,7 @@ const passWarming = 1;
 function deposit(lon,lat,amount){
   for(let i=0;i<size;i++){
     const distance=paintDistance(lon,lat,lonAt(i),latAt(i));
-    if(distance<brushRadius)paint[i]=clamp(paint[i]+brush*amount*(1-distance/brushRadius),paintMin,paintMax);
+    if(distance<brushRadius)paint[i]=clamp(paint[i]+brush*amount*(1-distance/brushRadius),0,12);
   }
 }
 function dab(lon,lat,amount=passWarming/2){deposit(lon,lat,amount);drawWorld()}
@@ -577,7 +569,7 @@ const paintRegions=[
 let hoverRegion=null;
 function paintRegion(region){
   saveBrush();
-  for(let i=0;i<size;i++)if(region.weight[i])paint[i]=clamp(paint[i]+brush*regionStep*region.weight[i],paintMin,paintMax);
+  for(let i=0;i<size;i++)if(region.weight[i])paint[i]=clamp(paint[i]+brush*regionStep*region.weight[i],0,12);
   drawWorld();
 }
 for(const region of paintRegions){
@@ -725,18 +717,18 @@ function setReveal(value,skip=false){
     const offset=skipped?0:targetWarming-avg(paint);
     $("shiftNote").hidden=Math.abs(offset)<.005;
     if(!$("shiftNote").hidden){
-      // Shift the whole map so its mean is exactly +2°C, keeping every cell within the painting limit.
-      // Raising never clips, so offset is exact. Lowering can push cells below paintMin; holding them
-      // there raises the mean again, so search for the slightly larger drop that lands on +2°C.
-      const shifted=c=>paint.map(v=>Math.max(paintMin,v+c));
+      // Shift the whole map so its mean is exactly +2°C, keeping every cell at 0 or above.
+      // Raising never clips, so offset is exact. Lowering can push cells below 0; clipping them
+      // raises the mean again, so search for the slightly larger drop that lands on +2°C.
+      const shifted=c=>paint.map(v=>Math.max(0,v+c));
       let shift=offset;
-      if(offset<0&&d3.min(paint)+offset<paintMin){
-        let lo=paintMin-d3.max(paint),hi=offset;  // mean(lo) = paintMin < +2°C <= mean(hi)
+      if(offset<0&&d3.min(paint)+offset<0){
+        let lo=-d3.max(paint),hi=offset;  // mean(lo) = 0 < +2°C <= mean(hi)
         for(let k=0;k<40;k++){const mid=(lo+hi)/2;if(avg(shifted(mid))<targetWarming)lo=mid;else hi=mid}
         shift=hi;
       }
       saveBrush();paint=shifted(shift);
-      $("shiftNote").textContent="Your map averaged "+fmt(targetWarming-offset,2)+", so we shifted it "+fmt(shift,2)+" to compare at "+fmt(targetWarming)+". Same pattern"+(shift===offset?".":", with no place below "+fmt(paintMin)+".");
+      $("shiftNote").textContent="Your map averaged "+fmt(targetWarming-offset,2)+", so we shifted it "+fmt(shift,2)+" to compare at "+fmt(targetWarming)+". Same pattern"+(shift===offset?".":", with no place below 0.");
     }
     if($("calendar").hidden){
       $("calendar").hidden=false;
