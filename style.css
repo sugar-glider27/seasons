@@ -335,3 +335,14 @@ input.country-select{width:100%;padding:12px 15px;margin-bottom:14px;border:1px 
 
 
 
+/* Country cards: hot days (more is worse) in hot red, resources to cope in a calm teal. */
+.country-metric:not(.exposure) .country-metric-head b{color:#8fd0c8}
+.country-metric:not(.exposure) .country-bar-fill{background:#8fd0c8}
+.country-metric.exposure .country-metric-head b{color:#ff7a5c}
+.country-metric.exposure .country-bar-fill{background:#ff7a5c}
+/* Country search: a dropdown arrow, and the current country marked in the list. */
+.country-search input.country-select{padding-right:40px;background:#f5f1e9 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5 6 6.5 11 1.5' fill='none' stroke='%23182b35' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 15px center/12px 8px;cursor:pointer}
+.country-search input.country-select:focus{cursor:text}
+.country-options{max-height:280px}
+.country-option.selected{font-weight:600}
+.country-option.selected::after{content:" ✓";color:#a8452c}

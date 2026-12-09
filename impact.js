@@ -15,40 +15,41 @@ const countries = {
 
 
 
+// Four rows per country card. heat_days, health and water come from data/impact.csv (built by
+// scripts/impact_data.py); readiness comes from the ND-GAIN file data/readiness.csv.
+// max sets the bar's full width; the dangerous-heat bar is the share of the year.
 const impactIndicators = [
   {
-    code: null,
-    label: "Access to cooling",
-    unit: "%",
-    description: "Households with air conditioning"
+    key: "heat_days",
+    exposure: true,  // more is worse: drawn in its own color
+    label: "Hot days",
+    unit: " days/yr",
+    description: "Days above 30°C",
+    max: 365,
+    digits: 0
   },
   {
-    code: "SH_UHC_SCI",
+    key: "health",
     label: "Healthcare access",
     unit: "/100",
-    description: "Essential health service coverage index"
+    description: "Essential health service coverage index",
+    max: 100
   },
   {
-    code: "SH.H2O.SMDW.ZS",
+    key: "water",
     label: "Water security",
     unit: "%",
-    description: "Population using safely managed drinking water"
+    description: "Population using safely managed drinking water",
+    max: 100
   },
   {
-    code: null,
+    key: "readiness",
     label: "Adaptive resources",
     unit: "/100",
-    description: "ND-GAIN climate adaptation readiness index"
+    description: "ND-GAIN climate adaptation readiness index",
+    max: 100
   }
 ];
-
-const coolingData = {
-  USA: {value:90,year:"2025"},
-  JPN: {value:93,year:"2025"},
-  IND: {value:16,year:"2025"}
-};
-
-const impactCache = new Map();
 
 let readinessPromise;
 
@@ -73,47 +74,31 @@ function getReadinessData(){
   return readinessPromise;
 }
 
-async function getImpactIndicator(country, code) {
-  const url = `https://api.worldbank.org/v2/country/${country}/indicator/${code}?format=json&per_page=100`;
+let impactPromise;
 
-  const response = await fetch(url);
-  if (!response.ok) throw new Error("World Bank API unavailable");
-
-  const result = await response.json();
-  const rows = Array.isArray(result[1]) ? result[1] : [];
-
-  const latest = rows
-    .filter(row => row.value !== null && Number.isFinite(Number(row.value)))
-    .sort((a, b) => Number(b.date) - Number(a.date))[0];
-
-  return latest
-    ? { value: Number(latest.value), year: latest.date }
-    : null;
+// One row per country: heat days (2015–2024 average) and the latest World Bank values with their years.
+function getImpactData(){
+  if(!impactPromise){
+    impactPromise=d3.csv("data/impact.csv").then(rows=>{
+      const lookup=new Map();
+      const cell=(value,year)=>value===""?null:{value:Number(value),year};
+      for(const row of rows){
+        lookup.set(row.ISO3,{
+          heat_days:cell(row.heat_days,"2015–2024 average"),
+          health:cell(row.health,row.health_year),
+          water:cell(row.water,row.water_year)
+        });
+      }
+      return lookup;
+    });
+  }
+  return impactPromise;
 }
 
 async function getImpactCountry(code){
-  if(!impactCache.has(code)){
-    const request=Promise.all(
-      impactIndicators.map(async ind=>{
-        if(ind.label==="Access to cooling"){
-          return coolingData[code]??null;
-        }
-        if(ind.label==="Adaptive resources"){
-          try{
-            const readiness=await getReadinessData();
-            return readiness.get(code)??null;
-          }catch(error){
-            console.error("Unable to load ND-GAIN readiness data:",error);
-            return null;
-          }
-        }
-        if(!ind.code)return null;
-        return getImpactIndicator(code,ind.code).catch(()=>null);
-      })
-    );
-    impactCache.set(code,request);
-  }
-  return impactCache.get(code);
+  const [impact,readiness]=await Promise.all([getImpactData(),getReadinessData()]);
+  const row={...(impact.get(code)||{}),readiness:readiness.get(code)??null};
+  return impactIndicators.map(ind=>row[ind.key]??null);
 }
 
 
@@ -136,11 +121,11 @@ async function renderImpactCountry(code, side) {
 
     impactIndicators.forEach((indicator, i) => {
       const data = values[i];
-      const value = data ? data.value.toFixed(1) : "N/A";
-      const width = data ? Math.max(0, Math.min(100, data.value)) : 0;
+      const value = data ? data.value.toFixed(indicator.digits ?? 1) : "N/A";
+      const width = data ? Math.max(0, Math.min(100, data.value / indicator.max * 100)) : 0;
 
       const metric = document.createElement("div");
-      metric.className = "country-metric";
+      metric.className = "country-metric" + (indicator.exposure ? " exposure" : "");
 
       metric.innerHTML = `
         <div class="country-metric-head">
@@ -186,30 +171,41 @@ async function initImpactComparison(){
       renderImpactCountry(code,side);
     }
 
-    function showOptions(){
-      const query=input.value.trim().toLowerCase();
-      matches=sorted.filter(([code,name])=>name.toLowerCase().includes(query)).slice(0,12);
-      activeIndex=0;
+    // Highlight one option and keep it scrolled into view.
+    function setActive(i){
+      activeIndex=i;
+      [...menu.children].forEach((button,k)=>button.classList.toggle("active",k===i));
+      menu.children[i]?.scrollIntoView({block:"nearest"});
+    }
+
+    // all=true lists every country (on focus or the arrow); otherwise filter by what was typed.
+    function showOptions(all=false){
+      const query=all?"":input.value.trim().toLowerCase();
+      matches=sorted.filter(([code,name])=>name.toLowerCase().includes(query));
       menu.replaceChildren();
 
-      matches.forEach(([code,name],i)=>{
+      matches.forEach(([code,name])=>{
         const button=document.createElement("button");
         button.type="button";
         button.textContent=name;
-        button.className="country-option";
+        button.className="country-option"+(code===selectedCode?" selected":"");
         button.addEventListener("click",()=>chooseCountry(code,name));
         menu.appendChild(button);
       });
 
       menu.hidden=matches.length===0;
+      // Start at the current country when showing the full list, else at the first match.
+      setActive(all?Math.max(0,matches.findIndex(([code])=>code===selectedCode)):0);
     }
 
-    input.addEventListener("input",showOptions);
+    input.addEventListener("input",()=>showOptions());
 
     input.addEventListener("focus",()=>{
       input.select();
-      showOptions();
+      showOptions(true);
     });
+    // Clicking the field again (or its arrow) reopens the full list after it was closed.
+    input.addEventListener("click",()=>{if(menu.hidden)showOptions(true)});
 
     input.addEventListener("keydown",e=>{
       if(e.key==="Escape"){
@@ -220,12 +216,11 @@ async function initImpactComparison(){
         e.preventDefault();
         chooseCountry(...matches[activeIndex]);
       }
-      if(e.key==="ArrowDown"&&!menu.hidden){
+      if((e.key==="ArrowDown"||e.key==="ArrowUp")&&matches.length){
         e.preventDefault();
-        activeIndex=(activeIndex+1)%matches.length;
-        [...menu.children].forEach((button,i)=>{
-          button.classList.toggle("active",i===activeIndex);
-        });
+        if(menu.hidden){showOptions(true);return}
+        const step=e.key==="ArrowDown"?1:-1;
+        setActive((activeIndex+step+matches.length)%matches.length);
       }
     });
 
