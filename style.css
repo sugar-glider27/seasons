@@ -333,5 +333,34 @@ input.country-select{width:100%;padding:12px 15px;margin-bottom:14px;border:1px 
 .country-option{display:block;width:100%;padding:11px 14px;border:0;border-radius:0;background:#fffdf8;color:#182b35;text-align:left;font-size:14px}
 .country-option:hover,.country-option.active{background:#ffe4d9;color:#a8452c}
 
+/* Right-side chapter navigation */
+.chapter-dot.is-upcoming{display:none}
+#chapterNav{position:fixed;right:28px;top:50%;transform:translateY(-50%);z-index:10;display:flex;flex-direction:column;align-items:flex-end;gap:46px}
+.chapter-dot{display:flex;align-items:center;justify-content:center;width:9px;height:9px;border-radius:50%;background:#9da9a6;opacity:.55;text-decoration:none;transition:width .25s ease,height .25s ease,border-radius .25s ease,background .25s ease,opacity .25s ease}
+.chapter-dot.active{width:15px;height:15px;background:var(--coral);opacity:1}
+.chapter-dot.is-upcoming{display:none}
+.chapter-dot:hover{width:max-content;height:54px;padding:0 18px;border-radius:5px;background:var(--coral);opacity:1;transition-delay:0s;outline:2px solid rgba(255,255,255,.65);outline-offset:-4px}
+.chapter-dot::after{content:attr(title);display:block;color:white;font-family:inherit;font-size:15px;font-weight:600;letter-spacing:1.2px;text-transform:uppercase;white-space:nowrap;opacity:0;transition:opacity .12s ease}
+.chapter-dot:hover::after{opacity:1;transition-delay:.25s}
+.chapter-dot:focus-visible{outline:2px solid var(--coral);outline-offset:5px}
+.chapter-dot{transition:width .25s ease,height .25s ease,padding .25s ease,border-radius .25s ease,background .25s ease,opacity .25s ease}
+@media(max-width:720px){#chapterNav{right:12px;gap:13px}.chapter-dot{width:8px;height:8px}.chapter-dot.active{width:13px;height:13px}.chapter-dot:hover{width:125px;height:32px}}
 
+/* long-form scrolling layout */
+#start,#rise,#studio,#calendar,#impact{
+  min-height:170svh;
+  padding-top:15vh;
+  padding-bottom:15vh;
+}
 
+/* arrow down */
+.seasonal-next{transform:translateX(-20px);display:flex;justify-content:center;align-items:center;width:max-content;margin:4px auto 0;padding:12px 20px;color:inherit;text-decoration:none;font-size:36px;font-weight:700;cursor:pointer;transition:color .25s ease}
+.seasonal-next-final{transform:translateX(-20px);font-size:13px;font-weight:600;padding:16px 24px;margin-top:48px;border:1px solid currentColor;letter-spacing:1px;text-transform:uppercase}
+.seasonal-next:hover{color:var(--coral)}
+.seasonal-next-final{font-size:13px;padding:12px 20px;border:1px solid currentColor;letter-spacing:1px;text-transform:uppercase}
+.seasonal-next-final:hover{background:var(--coral);border-color:var(--coral);color:white}
+
+/* drag pointer after revealing the map */
+.world-frame{touch-action:none}
+.world-frame.is-dragging{cursor:grabbing}
+.world-frame.can-drag-pin{cursor:grab}
