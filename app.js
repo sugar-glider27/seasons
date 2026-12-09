@@ -655,21 +655,27 @@ function placePinTip(){
 window.addEventListener("resize",placePinTip);
 const bandNames=["Antarctic & Southern Ocean","Southern mid-latitudes","Southern tropics","Northern tropics","Northern mid-latitudes","Arctic & far north"];
 // Summarise the painting by 30° band: where the reader most underestimated and most overestimated warming.
+
 function bandReport(){
-  const mine=new Float64Array(6),model=new Float64Array(6),total=new Float64Array(6);
+  const mine=new Float64Array(6),model=new Float64Array(6),total=new Float64Array(6),match=new Float64Array(6);
   for(let i=0;i<size;i++){
-    const b=Math.floor((latAt(i)+90)/30),w=area[i];total[b]+=w;mine[b]+=paint[i]*w;model[b]+=fields.annual[i]*w;
+    const b=Math.floor((latAt(i)+90)/30),w=area[i];
+    total[b]+=w;
+    mine[b]+=paint[i]*w;
+    model[b]+=fields.annual[i]*w;
+    if(Math.abs(paint[i]-fields.annual[i])<=0.5)match[b]+=w;
   }
-  const bands=d3.range(6).map(b=>({b,mine:mine[b]/total[b],model:model[b]/total[b]}));
-  return {under:d3.greatest(bands,d=>d.model-d.mine),over:d3.greatest(bands,d=>d.mine-d.model)};
+  const bands=d3.range(6).map(b=>({b,mine:mine[b]/total[b],model:model[b]/total[b],share:match[b]/total[b]}));
+  return {best:d3.greatest(bands,d=>d.share),under:d3.greatest(bands,d=>d.model-d.mine),over:d3.greatest(bands,d=>d.mine-d.model)};
 }
 function showScore(you,flat){
-  const lead=you-flat,{under,over}=bandReport();
+  const lead=you-flat,{best,under,over}=bandReport();
   $("verdict").textContent=lead>=3?"You read the planet well.":lead>-3?"A fair start. Real warming is less even than it looks.":"Not quite! Compare your guess with the actual map.";
   $("numYou").textContent=you+"%";$("barYou").style.width=you+"%";
   $("flatMark").style.left=flat+"%";$("flatLabel").textContent="Same "+fmt(targetWarming)+" everywhere: "+flat+"%";
-  // The band where the models warm most above the reader's map, and the band most below it.
+
   const say=(d,gap)=>gap>.05?bandNames[d.b]+" · model "+fmt(d.model)+", you "+fmt(d.mine):"Nowhere by much";
+  $("bestBand").textContent=best?bandNames[best.b]+" · "+Math.round(best.share*100)+"% matched":"No match available";
   $("underestimatedBand").textContent=say(under,under.model-under.mine);
   $("overestimatedBand").textContent=say(over,over.mine-over.model);
 }

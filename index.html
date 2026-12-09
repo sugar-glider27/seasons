@@ -172,16 +172,10 @@
                         <p class="shiftNote" id="shiftNote" hidden></p>
                         
                         <div class="scoreFacts">
-                        <p>
-                            <span>Where you underestimated warming</span>
-                            <b id="underestimatedBand"></b>
-                        </p>
-                        <p>
-                            <span>Where you overestimated warming</span>
-                            <b id="overestimatedBand"></b>
-                        </p>
+                        <p><span>Where you guessed the closest</span><b id="bestBand"></b></p>
+                        <p><span>Where you underestimated warming</span><b id="underestimatedBand"></b></p>
+                        <p><span>Where you overestimated warming</span><b id="overestimatedBand"></b></p>
                         </div>
-
                     </div>
 
                     <button id="edit"><svg aria-hidden="true" viewBox="0 0 16 16"><path d="M6 3.5 2.5 7 6 10.5M3 7h6.5a4 4 0 0 1 0 8H7"/></svg><span id="editLabel">Edit my prediction</span></button>
@@ -255,6 +249,68 @@
             </div>
         </section>
 
+        
+        <!-- Human impact: the final chapter -->
+        <section class="impact chapter" id="impact">
+        <div class="wrap">
+            <p class="eyebrow">Beyond temperature</p>
+            <h2>Same warming.<br><em>Different consequences.</em></h2>
+            <p class="lead">A temperature increase doesn't tell the whole story. How people experience climate change also depends on their living conditions and ability to adapt.</p>
+            <p class="impact-instruction"><strong>Choose two countries</strong> to compare access to cooling, healthcare, safe water, and resources for climate adaptation!</p>
+            <div class="impact-compare">
+
+            <div class="impact-choice">
+                <label for="countryA">COUNTRY A</label>
+                <div class="country-search">
+  <input id="countryA" class="country-select" type="text" placeholder="Search countries..." autocomplete="off">
+  <div id="countryOptionsA" class="country-options" hidden></div>
+</div>
+
+                <div class="impact-community" id="countryCardA">
+                <span class="label">CLIMATE ADAPTATION RESOURCES</span>
+                <h3 id="countryNameA">United States</h3>
+                <div class="country-stats" id="countryStatsA">
+                    Loading country data...
+                </div>
+                </div>
+            </div>
+
+            <div class="impact-choice">
+                <label for="countryB">COUNTRY B</label>
+                <div class="country-search">
+  <input id="countryB" class="country-select" type="text" placeholder="Search countries..." autocomplete="off">
+  <div id="countryOptionsB" class="country-options" hidden></div>
+</div>
+
+                <div class="impact-community" id="countryCardB">
+                <span class="label">CLIMATE ADAPTATION RESOURCES</span>
+                <h3 id="countryNameB">Bangladesh</h3>
+                <div class="country-stats" id="countryStatsB">
+                    Loading country data...
+                </div>
+                </div>
+            </div>
+
+            </div>
+
+            <p class="impact-caption">
+            Compare access to resources that can help people cope with climate hazards.
+            Indicators use the latest available data for each country and may come from
+            different years.
+            </p>
+            <p class="impact-caption">Sources: <a href="https://www.iea.org/data-and-statistics/charts/share-of-households-equipped-with-air-conditioner-by-region-2015-2025" target="_blank" rel="noopener noreferrer">IEA (cooling)</a>, <a href="https://data.worldbank.org/" target="_blank" rel="noopener noreferrer">World Bank (healthcare and water)</a>, and <a href="https://gain.nd.edu/our-work/country-index/download-data/" target="_blank" rel="noopener noreferrer">ND-GAIN (adaptation readiness)</a>. Indicators use different years and do not represent predicted impacts at +2°C.</p>
+        </div>
+        </section>
+
+        <script>
+        const peopleGrid = document.getElementById("peopleGrid");
+        for (let i = 0; i < 100; i++) {
+            const person = document.createElement("span");
+            person.className = "impact-person" + (i < 43 ? " vulnerable" : "");
+            person.setAttribute("aria-hidden", "true");
+            peopleGrid.appendChild(person);
+        }
+        </script>
 
         <!-- data and methods -->
         <footer>
@@ -275,5 +331,6 @@
             </div>
         </footer>
     </main>
+    <script src="impact.js"></script>
 </body>
 </html>
