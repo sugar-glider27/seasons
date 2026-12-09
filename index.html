@@ -160,13 +160,13 @@
                     <span>Temperature change</span>
                     <div class="ramp">
                         <i></i>
+                        <span>−2</span>
                         <span>0</span>
                         <span>2</span>
                         <span>4</span>
                         <span>6</span>
                         <span>8+ °C</span>
                     </div>
-                    <span class="legend-cool"><i></i>Below 0: cooling</span>
                 </div>
 
                 <!-- The reveal button (hidden after the reveal) -->
@@ -278,10 +278,9 @@
         <!-- Human impact: the final chapter -->
         <section class="impact chapter" id="impact">
         <div class="wrap">
-            <p class="eyebrow">Beyond temperature</p>
             <h2>Same warming.<br><em>Different consequences.</em></h2>
             <p class="lead">A temperature increase doesn't tell the whole story. How people experience climate change also depends on their living conditions and ability to adapt.</p>
-            <p class="impact-instruction"><strong>Choose two countries</strong> to compare access to cooling, healthcare, safe water, and resources for climate adaptation!</p>
+            <p class="impact-instruction"><strong>Choose two countries</strong> to compare hot days and access to healthcare, safe water, and resources for climate adaptation!</p>
             <div class="impact-compare">
 
             <div class="impact-choice">
@@ -292,7 +291,6 @@
 </div>
 
                 <div class="impact-community" id="countryCardA">
-                <span class="label">CLIMATE ADAPTATION RESOURCES</span>
                 <h3 id="countryNameA">United States</h3>
                 <div class="country-stats" id="countryStatsA">
                     Loading country data...
@@ -308,7 +306,6 @@
 </div>
 
                 <div class="impact-community" id="countryCardB">
-                <span class="label">CLIMATE ADAPTATION RESOURCES</span>
                 <h3 id="countryNameB">Bangladesh</h3>
                 <div class="country-stats" id="countryStatsB">
                     Loading country data...
@@ -319,23 +316,53 @@
             </div>
 
             <p class="impact-caption">
-            Compare access to resources that can help people cope with climate hazards.
-            Indicators use the latest available data for each country and may come from
-            different years.
+            Compare how much heat each country already faces with the resources that help people cope
+            with it. Hot days are the 2015–2024 average across the whole country, so hot deserts and
+            mild cities count alike; the other indicators use the latest available data for each
+            country and may come from different years.
             </p>
-            <p class="impact-caption">Sources: <a href="https://www.iea.org/data-and-statistics/charts/share-of-households-equipped-with-air-conditioner-by-region-2015-2025" target="_blank" rel="noopener noreferrer">IEA (cooling)</a>, <a href="https://data.worldbank.org/" target="_blank" rel="noopener noreferrer">World Bank (healthcare and water)</a>, and <a href="https://gain.nd.edu/our-work/country-index/download-data/" target="_blank" rel="noopener noreferrer">ND-GAIN (adaptation readiness)</a>. Indicators use different years and do not represent predicted impacts at +2°C.</p>
+            <p class="impact-caption">Sources: <a href="https://climateknowledgeportal.worldbank.org/" target="_blank" rel="noopener noreferrer">World Bank Climate Change Knowledge Portal, ERA5 (hot days)</a>, <a href="https://data.worldbank.org/" target="_blank" rel="noopener noreferrer">World Bank (healthcare and water)</a>, and <a href="https://gain.nd.edu/our-work/country-index/download-data/" target="_blank" rel="noopener noreferrer">ND-GAIN (adaptation readiness)</a>. Indicators use different years and do not represent predicted impacts at +2°C.</p>
         </div>
         </section>
 
         <script>
+        // Fills a 100-person grid once a #peopleGrid element is added; skipped until then.
         const peopleGrid = document.getElementById("peopleGrid");
-        for (let i = 0; i < 100; i++) {
+        for (let i = 0; peopleGrid && i < 100; i++) {
             const person = document.createElement("span");
             person.className = "impact-person" + (i < 43 ? " vulnerable" : "");
             person.setAttribute("aria-hidden", "true");
             peopleGrid.appendChild(person);
         }
         </script>
+
+        <!-- Reflection: the reader checks which resources they have (scored by reflect.js) -->
+        <section class="paper chapter" id="reflect">
+            <div class="wrap">
+                <h2>How prepared are <em>you?</em></h2>
+                <p class="lead">The same +2°C feels very different depending on what you can do about it. Think about your everyday life, and select the statements that apply to you.</p>
+
+                <div class="reflect">
+                    <fieldset class="reflect-list">
+                        <legend class="label">Resources and choices you have</legend>
+                        <label class="reflect-item"><input type="checkbox"><span class="reflect-check" aria-hidden="true"></span><span>I have access to air conditioning.</span></label>
+                        <label class="reflect-item"><input type="checkbox"><span class="reflect-check" aria-hidden="true"></span><span>I can avoid working outdoors during extreme heat.</span></label>
+                        <label class="reflect-item"><input type="checkbox"><span class="reflect-check" aria-hidden="true"></span><span>I have reliable access to clean water.</span></label>
+                        <label class="reflect-item"><input type="checkbox"><span class="reflect-check" aria-hidden="true"></span><span>I can afford higher electricity bills.</span></label>
+                        <label class="reflect-item"><input type="checkbox"><span class="reflect-check" aria-hidden="true"></span><span>I have access to healthcare.</span></label>
+                        <label class="reflect-item"><input type="checkbox"><span class="reflect-check" aria-hidden="true"></span><span>I can control the temperature inside my home.</span></label>
+                    </fieldset>
+
+                    <div class="reflect-card" id="reflectCard" aria-live="polite">
+                        <p class="label">You have</p>
+                        <p class="reflect-score"><b id="reflectCount">0</b><span>/ 6</span></p>
+                        <div class="reflect-meter" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+                        <p class="reflect-message" id="reflectMessage">Select the statements that apply to you.</p>
+                        <p class="reflect-fine">A reflection exercise, not a scientific vulnerability assessment.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
 
         <!-- data and methods -->
         <footer id="methods">
@@ -357,5 +384,6 @@
         </footer>
     </main>
     <script src="impact.js"></script>
+    <script src="reflect.js"></script>
 </body>
 </html>
