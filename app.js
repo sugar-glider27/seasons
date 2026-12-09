@@ -947,21 +947,23 @@ function regionAt(e){
   if(brushMode==="band")return paintRegions.slice(0,5).find(r=>r.weight[i]===1)||paintRegions[2];
   return WORLD.fraction[i]>=.5?paintRegions[5]:paintRegions[6];
 }
+// These wrap the map frame's own handlers (painting, swipe, pin), so each pointer event is handled once:
+// by the region brush while Band or Land / ocean is chosen before the reveal, otherwise by the frame.
 {
-  const down=world.onpointerdown,move=world.onpointermove,leave=world.onpointerleave;
-  world.onpointerdown=e=>{
+  const down=worldFrame.onpointerdown,move=worldFrame.onpointermove,leave=worldFrame.onpointerleave;
+  worldFrame.onpointerdown=e=>{
     if(!regionBrush())return down(e);
     const region=regionAt(e);paintRegion(region);hoverRegion=region;drawWorld();sayBrush(region,true);
     if(e.pointerType==="touch")setTimeout(()=>{hoverRegion=null;drawWorld()},700);
   };
-  world.onpointermove=e=>{
+  worldFrame.onpointermove=e=>{
     if(!regionBrush())return move(e);
     ring.hidden=true;
     const region=regionAt(e);
     if(region!==hoverRegion){hoverRegion=region;drawWorld()}
     if(e.pointerType!=="touch")sayBrush(region);
   };
-  world.onpointerleave=e=>{if(regionBrush()){hoverRegion=null;drawWorld();sayBrush()}if(leave)leave(e)};
+  worldFrame.onpointerleave=e=>{if(regionBrush()){hoverRegion=null;drawWorld();sayBrush()}if(leave)leave(e)};
 }
 // The thumbnails' painted area follows the warming/cooling choice.
 for(const id of ["warmer","cooler"])$(id).addEventListener("click",()=>{studio.classList.toggle("cooling",brush<0);sayBrush()});
