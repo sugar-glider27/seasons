@@ -312,6 +312,35 @@
         }
         </script>
 
+        <!-- Reflection: the reader checks which resources they have (scored by reflect.js) -->
+        <section class="paper chapter" id="reflect">
+            <div class="wrap">
+                <p class="eyebrow">Your turn</p>
+                <h2>How prepared are <em>you?</em></h2>
+                <p class="lead">The same +2°C feels very different depending on what you can do about it. Think about your everyday life, and select the statements that apply to you.</p>
+
+                <div class="reflect">
+                    <fieldset class="reflect-list">
+                        <legend class="label">Resources and choices you have</legend>
+                        <label class="reflect-item"><input type="checkbox"><span class="reflect-check" aria-hidden="true"></span><span>I have access to air conditioning.</span></label>
+                        <label class="reflect-item"><input type="checkbox"><span class="reflect-check" aria-hidden="true"></span><span>I can avoid working outdoors during extreme heat.</span></label>
+                        <label class="reflect-item"><input type="checkbox"><span class="reflect-check" aria-hidden="true"></span><span>I have reliable access to clean water.</span></label>
+                        <label class="reflect-item"><input type="checkbox"><span class="reflect-check" aria-hidden="true"></span><span>I can afford higher electricity bills.</span></label>
+                        <label class="reflect-item"><input type="checkbox"><span class="reflect-check" aria-hidden="true"></span><span>I have access to healthcare.</span></label>
+                        <label class="reflect-item"><input type="checkbox"><span class="reflect-check" aria-hidden="true"></span><span>I can control the temperature inside my home.</span></label>
+                    </fieldset>
+
+                    <div class="reflect-card" id="reflectCard" aria-live="polite">
+                        <p class="label">You have</p>
+                        <p class="reflect-score"><b id="reflectCount">0</b><span>/ 6</span></p>
+                        <div class="reflect-meter" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+                        <p class="reflect-message" id="reflectMessage">Select the statements that apply to you.</p>
+                        <p class="reflect-fine">A reflection exercise, not a scientific vulnerability assessment.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
         <!-- data and methods -->
         <footer>
             <div class="wrap">
@@ -332,5 +361,6 @@
         </footer>
     </main>
     <script src="impact.js"></script>
+    <script src="reflect.js"></script>
 </body>
 </html>

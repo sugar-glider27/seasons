@@ -346,3 +346,28 @@ input.country-select{width:100%;padding:12px 15px;margin-bottom:14px;border:1px 
 .country-options{max-height:280px}
 .country-option.selected{font-weight:600}
 .country-option.selected::after{content:" ✓";color:#a8452c}
+/* Reflection: "How prepared are you?" A checklist on the left, a running score card on the right. */
+.reflect{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(260px,1fr);gap:28px;align-items:start;margin-top:34px}
+.reflect-list{border:0;margin:0;padding:0;display:grid;gap:10px}
+.reflect-list legend{padding:0;margin-bottom:12px;color:#6d7672}
+.reflect-item{position:relative;display:flex;align-items:center;gap:14px;padding:15px 18px;background:#fffdf8;border:1px solid #e2dccf;border-radius:10px;font:500 17px/1.35 var(--serif);color:var(--ink);cursor:pointer;transition:border-color .2s,background .2s,box-shadow .2s}
+.reflect-item:hover{border-color:#c9b9a4}
+.reflect-item input{position:absolute;opacity:0;width:1px;height:1px;margin:0}
+.reflect-check{flex:none;width:24px;height:24px;border:1.5px solid #b9b2a2;border-radius:50%;display:grid;place-items:center;transition:background .2s,border-color .2s}
+.reflect-check::after{content:"";width:6px;height:11px;border:solid #fff;border-width:0 2.2px 2.2px 0;transform:translateY(-1px) rotate(45deg) scale(0);transition:transform .2s}
+.reflect-item:has(input:checked){border-color:#c4573b;box-shadow:0 0 0 3px #c4573b1a}
+.reflect-item input:checked+.reflect-check{background:#c4573b;border-color:#c4573b}
+.reflect-item input:checked+.reflect-check::after{transform:translateY(-1px) rotate(45deg) scale(1)}
+.reflect-item:has(input:focus-visible){outline:3px solid #ce742b;outline-offset:3px}
+.reflect-card{position:sticky;top:90px;padding:22px 24px;background:#fffdf8;border:1px solid #e2dccf;border-radius:10px;box-shadow:0 1px 3px #182b350d}
+.reflect-card .label{margin:0;color:#6d7672}
+.reflect-score{display:flex;align-items:baseline;gap:8px;margin:4px 0 14px;font-family:var(--serif)}
+.reflect-score b{font-size:72px;font-weight:500;line-height:1;color:#b4553a;letter-spacing:-.03em}
+.reflect-score span{font-size:28px;color:#8a928e}
+.reflect-meter{display:grid;grid-template-columns:repeat(6,1fr);gap:5px;margin-bottom:16px}
+.reflect-meter i{height:8px;border-radius:99px;background:#ece7dc;transition:background .25s}
+.reflect-meter i.on{background:#c4573b}
+.reflect-message{margin:0 0 14px;font:500 18px/1.45 var(--serif);color:var(--ink);min-height:3em}
+.reflect-fine{margin:0;padding-top:12px;border-top:1px solid #ece7dc;font-size:12px;color:#6d7672}
+@media(max-width:860px){.reflect{grid-template-columns:1fr}.reflect-card{position:static}}
+@media(max-width:520px){.reflect-item{font-size:15px;padding:13px 14px;gap:12px}.reflect-score b{font-size:56px}}
