@@ -17,8 +17,7 @@ document.addEventListener("click",e=>{
   const target=document.getElementById(link.getAttribute("href").slice(1));
   if(!target)return;
   e.preventDefault();
-  if(window.lenis)window.lenis.scrollTo(target);
-  else target.scrollIntoView();
+  target.scrollIntoView();
 });
 let tempUnit = "C";
 // Every temperature on the page is a change, so °F is ×9/5 with no +32 (1°C of warming is 1.8°F).
@@ -612,44 +611,20 @@ grip.onkeydown=e=>{
   e.preventDefault();sizeChips(chips.offsetHeight+dir*50,chipsRange());
 };
 const world=$("worldmap");
-function nearPin(x,y,rect){
-  const pinX=(pin[0]+180)/360*rect.width;
-  const pinY=(90-pin[1])/180*rect.height;
-  return Math.hypot(x*rect.width-pinX,y*rect.height-pinY)<28;
-}
-worldFrame.onpointerdown=e=>{
-  if(e.target.closest("#pinTip"))return;
-  const [x,y]=position(e,world),lon=x*360-180,lat=90-y*180;
-  if(!revealed){
-    worldFrame.setPointerCapture(e.pointerId);
-    saveBrush();dab(lon,lat);
-    drawGesture={kind:"paint",last:[lon,lat]};
-  }else if(Math.abs(x-fraction)<.045){
-    worldFrame.setPointerCapture(e.pointerId);
-    drawGesture={kind:"swipe"};
-  }else{
-    worldFrame.setPointerCapture(e.pointerId);
-    pin=[lon,lat];picked=true;
-    drawGesture={kind:"pin"};
-    worldFrame.classList.add("is-dragging");
-    drawWorld();showPin();
-  }
+world.onpointerdown=e=>{
+  const [x,y]=position(e,world),lon=x*360-180,lat=90-y*180;world.setPointerCapture(e.pointerId);
+  if(!revealed){saveBrush();dab(lon,lat);drawGesture={kind:"paint",last:[lon,lat]}}
+  else if(Math.abs(x-fraction)<.045){drawGesture={kind:"swipe"}}
+  else{pin=[lon,lat];picked=true;drawWorld();showPin()}
 };
-worldFrame.onpointermove=e=>{
+world.onpointermove=e=>{
   moveRing(e);
-  if(!drawGesture)return;
-  if(drawGesture.kind==="pin")worldFrame.classList.add("is-dragging");
-  const [x,y]=position(e,world),point=[x*360-180,90-y*180];
-  if(drawGesture.kind==="pin"){
-    pin=point;drawWorld();showPin();
-  }else if(drawGesture.kind==="swipe"){
-    fraction=x;drawWorld();
-  }else if(paintDistance(...drawGesture.last,...point)>1){
-    drag(drawGesture.last,point);drawGesture.last=point;
-  }
+  if(!drawGesture)return;const [x,y]=position(e,world),point=[x*360-180,90-y*180];
+  if(drawGesture.kind==="swipe"){fraction=x;drawWorld()}
+  else if(paintDistance(...drawGesture.last,...point)>1){drag(drawGesture.last,point);drawGesture.last=point}
 };
-worldFrame.onpointerup=worldFrame.onpointercancel=worldFrame.onlostpointercapture=()=>{drawGesture=null;worldFrame.classList.remove("is-dragging");};
-worldFrame.onpointerleave=()=>{if(!drawGesture)ring.hidden=true};
+world.onpointerup=world.onpointercancel=world.onlostpointercapture=()=>{drawGesture=null};
+world.onpointerleave=()=>{if(!drawGesture)ring.hidden=true};
 styleRing();
 function accuracy(values){return 100*d3.sum(values,(v,i)=>Math.abs(v-fields.annual[i])<=.5?area[i]:0)/totalArea}
 
@@ -733,7 +708,6 @@ function setReveal(value,skip=false){
     if($("calendar").hidden){
       $("calendar").hidden=false;
       exploreInit();
-      syncChapterNav();
     }
     const guess=skipped?uniform:paint;
     const wrong=d3.maxIndex(guess,(v,i)=>Math.abs(v-fields.annual[i]));
@@ -902,26 +876,8 @@ function syncExplore(){
   document.querySelectorAll(".estep").forEach(s=>{const r=s.getBoundingClientRect();if(r.bottom<0||r.top>innerHeight)return;const d=Math.abs((r.top+r.bottom)/2-mid);if(d<dist){dist=d;best=s}});
   if(best&&!best.classList.contains("is-active")){if(best.dataset.home!==undefined)writeExploreSteps();showExplore(best.dataset.region,best.dataset.home!==undefined)}
 }
-const chapterDots=[...document.querySelectorAll(".chapter-dot")];
-function syncChapterNav(){
-  const marker=innerHeight*.5;
-  let currentIndex=0;
-  chapterDots.forEach((dot,i)=>{
-    const section=$(dot.getAttribute("href").slice(1));
-    if(section&&!section.hidden&&section.getBoundingClientRect().top<=marker)currentIndex=i;
-  });
-  chapterDots.forEach((dot,i)=>{
-    const section=$(dot.getAttribute("href").slice(1));
-    if(section&&!section.hidden&&i<=currentIndex+1)dot.classList.remove("is-upcoming");
-    dot.classList.toggle("active",i===currentIndex);
-  });
-}
-function onScroll(){
-  syncExplore();
-  syncChapterNav();
-}
+function onScroll(){syncExplore()}
 window.addEventListener("scroll",onScroll,{passive:true});window.addEventListener("resize",onScroll);
-syncChapterNav();
 // Brush size: Spot is the normal brush; Band paints the whole 30° latitude band you tap, Land / ocean paints all
 // land or all ocean. Hovering previews the area (hoverRegion), and each tap is one undo step via paintRegion.
 let brushMode="spot";
